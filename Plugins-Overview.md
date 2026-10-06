@@ -153,5 +153,6 @@ value.
 | Look up `window.helm` | [Bridge API](Plugin-Bridge-API) |
 | Call an API with a token, run a program, keep a process running | [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) |
 | Match Helm's look, use React or TypeScript | [Styling and React](Plugin-Styling-and-React) |
+| Use Svelte, Vue or another framework | [Frameworks](Plugin-Frameworks) |
 | Find out why something does not work | [Debugging](Plugin-Debugging) |
 | Follow a complete worked example | [A pull request plugin](Guide-A-Pull-Request-Plugin) |

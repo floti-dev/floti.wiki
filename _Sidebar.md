@@ -22,6 +22,7 @@
 - [Bridge API](Plugin-Bridge-API)
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs)
 - [Styling and React](Plugin-Styling-and-React)
+- [Frameworks](Plugin-Frameworks)
 - [Debugging](Plugin-Debugging)
 
 **Guides**

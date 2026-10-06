@@ -376,5 +376,6 @@ import type {
 } from '@coledtaylor/helm-plugin-sdk'
 ```
 
-React hooks over the bridge are in `@coledtaylor/helm-plugin-sdk/react`; see
-[Styling and React](Plugin-Styling-and-React#react).
+Helpers that keep the bridge's state current in a page are in the SDK: stores
+for any framework, which Svelte reads as they are, Vue composables and React
+hooks. See [Frameworks](Plugin-Frameworks).

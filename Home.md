@@ -54,6 +54,8 @@ the root you pick and composes the other projects' configuration into it.
   `helm.fetch`, the secret store, `helm.exec` and services
 - [Styling and React](Plugin-Styling-and-React) - the theme, the primitives
   stylesheet and the SDK's React helpers
+- [Frameworks](Plugin-Frameworks) - Svelte, Vue and any other framework, and
+  the SDK's stores
 - [Debugging](Plugin-Debugging) - where failures show, and the common mistakes
 - [Guide: a pull request plugin](Guide-A-Pull-Request-Plugin) - a complete
   plugin built on your own `gh` CLI

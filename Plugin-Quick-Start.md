@@ -75,10 +75,10 @@ it runs the plugin from the folder as it is, and never watches
 `node_modules`.
 
 The SDK holds the manifest validator Helm itself runs, the JSON schema for
-editors, TypeScript types for `window.helm`, optional React hooks, the
-template, and the authoring guide (its README). The runtime (`window.helm`,
-the theme and the stylesheet) is not in the SDK. It comes from the Helm that
-runs the plugin.
+editors, TypeScript types for `window.helm`, optional helpers for Svelte, Vue,
+React and other frameworks, the template, and the authoring guide (its
+README). The runtime (`window.helm`, the theme and the stylesheet) is not in
+the SDK. It comes from the Helm that runs the plugin.
 
 Keep the SDK current with `npm update @coledtaylor/helm-plugin-sdk`, so the
 validator matches the Helm you run.

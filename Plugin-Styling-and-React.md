@@ -237,8 +237,11 @@ plugin:
 
 ## React
 
-`@coledtaylor/helm-plugin-sdk/react` has five hooks over the bridge. React is an optional
-peer dependency of the SDK; nothing else in it needs React.
+`@coledtaylor/helm-plugin-sdk/react` has five hooks over the bridge, built on the SDK's
+[stores](Plugin-Frameworks#the-stores): however many components use one, the
+value is read once and listened for once. React is an optional peer dependency
+of the SDK; nothing else in it needs React. For Svelte, Vue and other
+frameworks, see [Frameworks](Plugin-Frameworks).
 
 ```tsx
 import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@coledtaylor/helm-plugin-sdk/react'
