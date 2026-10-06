@@ -1,28 +1,29 @@
 ### [Helm](Home)
 
-**Getting started**
+**Harnesses**
 
-- [Installing Helm](Installing-Helm)
-- [First run](First-Run)
+- [What is a harness](What-Is-a-Harness)
+- [Why Helm is built around them](Why-Helm-Is-Built-Around-Harnesses)
+- [How Helm finds your projects](How-Helm-Finds-Your-Projects)
 
-**The surfaces**
+**Extending Helm**
 
-- [The launcher and projects](The-Launcher-and-Projects)
-- [Profiles and overlay composition](Profiles-and-Overlay-Composition)
-- [Sessions and the terminal](Sessions-and-the-Terminal)
-- [Session history and the archive](Session-History-and-the-Archive)
-- [The config console](The-Config-Console)
-- [The content viewer and the editors](The-Content-Viewer-and-the-Editors)
-- [Pull requests](Pull-Requests)
-- [The browser pane](The-Browser-Pane)
-- [Letting Claude drive the browser](Letting-Claude-Drive-the-Browser)
+- [Overview](Extending-Helm)
+- [Custom themes](Custom-Themes)
 - [Harness templates](Harness-Templates)
+- [Overlays and composed skills](Overlays-and-Composed-Skills)
 
-**Reference**
+**Plugins**
 
-- [Settings reference](Settings-Reference)
-- [Where your data lives](Where-Your-Data-Lives)
-- [Updating Helm](Updating-Helm)
-- [Privacy and what Helm talks to](Privacy-and-What-Helm-Talks-To)
-- [Troubleshooting and FAQ](Troubleshooting-and-FAQ)
-- [Building from source](Building-from-Source)
+- [Overview](Plugins-Overview)
+- [Quick start](Plugin-Quick-Start)
+- [Manifest reference](Plugin-Manifest-Reference)
+- [Surfaces](Plugin-Surfaces)
+- [Bridge API](Plugin-Bridge-API)
+- [Network, secrets and programs](Plugin-Network-Secrets-and-Programs)
+- [Styling and React](Plugin-Styling-and-React)
+- [Debugging](Plugin-Debugging)
+
+**Guides**
+
+- [A pull request plugin](Guide-A-Pull-Request-Plugin)
