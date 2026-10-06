@@ -2,7 +2,7 @@
 
 `helm-plugin.json` sits at the root of the plugin's folder and says everything
 the plugin is and may do. Helm checks it with the validator in
-`@helm/plugin-sdk/manifest` every time it loads the plugin, and
+`@coledtaylor/helm-plugin-sdk/manifest` every time it loads the plugin, and
 `helm-plugin validate` runs the same validator, so the two always agree.
 
 Only `apiVersion`, `id` and `name` are required. A plugin with nothing else
@@ -15,7 +15,7 @@ it names exist.
 
 ```json
 {
-  "$schema": "./node_modules/@helm/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json",
   "apiVersion": 1,
   "id": "build-watch",
   "name": "Build watch",
@@ -467,11 +467,11 @@ Common errors:
 Point `$schema` at the SDK's schema for completion and inline errors:
 
 ```json
-{ "$schema": "./node_modules/@helm/plugin-sdk/helm-plugin.schema.json" }
+{ "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json" }
 ```
 
-`helm-plugin create` writes a relative path to the schema in your SDK clone
-instead. The schema checks shapes, names and limits. It cannot check rules
+`helm-plugin create` writes exactly this, and `npm install` puts the schema
+there. The schema checks shapes, names and limits. It cannot check rules
 that span fields (`rail.panel` naming a panel, a command's `tab` naming a tab,
 `{{key}}` naming a declared secret) or files on disk, so run
 `helm-plugin validate` too. One difference: the schema marks an unknown
@@ -481,7 +481,7 @@ For a build step that checks the manifest, import the validator itself:
 
 ```js
 import { readFileSync } from 'node:fs'
-import { validateManifest } from '@helm/plugin-sdk/manifest'
+import { validateManifest } from '@coledtaylor/helm-plugin-sdk/manifest'
 
 const result = validateManifest(JSON.parse(readFileSync('helm-plugin.json', 'utf8')))
 for (const warning of result.warnings) console.warn(`warning: ${warning}`)
@@ -491,5 +491,5 @@ if (!result.ok) {
 }
 ```
 
-`@helm/plugin-sdk/folder` exports `checkPluginFolder(path)`, which adds the
+`@coledtaylor/helm-plugin-sdk/folder` exports `checkPluginFolder(path)`, which adds the
 file checks: what `helm-plugin validate` runs.

@@ -1,35 +1,47 @@
 # Plugin quick start
 
-This page takes you from nothing to a plugin running in Helm: get the SDK,
-scaffold a plugin, register it, and change it while Helm reloads it for you.
+This page takes you from nothing to a plugin running in Helm: scaffold a
+plugin with the SDK, register it, and change it while Helm reloads it for you.
 It takes about ten minutes and needs no build tools.
 
 You need:
 
 - Helm, installed and running.
-- [Node.js](https://nodejs.org/), a current LTS release. The SDK's command
-  line tool is a Node script.
-- Git, to get the SDK.
+- [Node.js](https://nodejs.org/), a current LTS release. The SDK comes from
+  npm, and its command line tool is a Node script.
 
-## 1. Get the SDK
+## 1. Scaffold a plugin
 
-The SDK is `@helm/plugin-sdk`. **It is not published to npm.** It lives in
-Helm's source repository, the repository this wiki belongs to, at
-`packages/plugin-sdk`, and the installed app does not include it. To get it,
-clone the repository:
+The SDK is [`@coledtaylor/helm-plugin-sdk`](https://www.npmjs.com/package/@coledtaylor/helm-plugin-sdk)
+on npm. Its `create` command writes a new plugin:
 
 ```powershell
 cd C:\Users\you\src
-git clone https://github.com/coledtaylor/helm.git helm
+npx @coledtaylor/helm-plugin-sdk create hello
 ```
 
-There is nothing to install or build after cloning. The SDK is plain
-JavaScript and type declarations, and the `helm-plugin` command uses only
-Node's built-in modules, so it runs straight from the clone:
+The first time, npx asks to download the SDK; answer `y`.
 
-```powershell
-node C:\Users\you\src\helm\packages\plugin-sdk\bin\helm-plugin.mjs --help
 ```
+Created "Hello" (hello) in C:\Users\you\src\hello
+
+Next:
+  1. In Helm, open Settings > Plugins > Add folder and pick C:\Users\you\src\hello
+  2. Edit pages/panel.html and pages/panel.js. Helm reloads the plugin when you save.
+  3. Run npm install there, for the manifest schema in your editor. Then
+     npm run validate checks the plugin as Helm will.
+```
+
+- The folder must be new or empty; `create` refuses one with files in it.
+- The id comes from the folder's name: lower-cased, with anything that is not
+  a letter or digit turned into a dash. `create "Notes Board"` makes the id
+  `notes-board` and the name `Notes board`. Pass `--id` and `--name` to choose
+  them. An id is 1-63 lower-case letters, digits and dashes, starting with a
+  letter or digit, and it becomes the plugin's origin, `helm-plugin://hello`.
+- The new plugin is checked with the validator before `create` reports
+  success.
+
+`npx @coledtaylor/helm-plugin-sdk --help` lists every command:
 
 ```
 helm-plugin - make a Helm plugin, and check one
@@ -49,38 +61,27 @@ Usage:
   helm-plugin --help
 ```
 
-The SDK holds the manifest validator Helm itself runs, the JSON schema for
-editors, TypeScript types for `window.helm`, optional React hooks, the
-template, and the authoring guide (`packages/plugin-sdk/README.md`). The
-runtime (`window.helm`, the theme and the stylesheet) is not in the SDK. It
-comes from the Helm that runs the plugin.
-
-Keep the clone up to date with `git pull` so the validator matches the Helm
-you run.
-
-## 2. Scaffold a plugin
+## 2. Install the SDK
 
 ```powershell
-node C:\Users\you\src\helm\packages\plugin-sdk\bin\helm-plugin.mjs create hello
+cd hello
+npm install
 ```
 
-```
-Created "Hello" (hello) in C:\Users\you\src\hello
+The new plugin's `package.json` lists the SDK as a development dependency, and
+`npm install` puts it in `node_modules`. That gives your editor the manifest's
+schema, and the plugin its own `helm-plugin` command. Helm needs none of it:
+it runs the plugin from the folder as it is, and never watches
+`node_modules`.
 
-Next:
-  1. In Helm, open Settings > Plugins > Add folder and pick C:\Users\you\src\hello
-  2. Edit pages/panel.html and pages/panel.js. Helm reloads the plugin when you save.
-  3. helm-plugin validate "C:\Users\you\src\hello" checks it as Helm will.
-```
+The SDK holds the manifest validator Helm itself runs, the JSON schema for
+editors, TypeScript types for `window.helm`, optional React hooks, the
+template, and the authoring guide (its README). The runtime (`window.helm`,
+the theme and the stylesheet) is not in the SDK. It comes from the Helm that
+runs the plugin.
 
-- The folder must be new or empty; `create` refuses one with files in it.
-- The id comes from the folder's name: lower-cased, with anything that is not
-  a letter or digit turned into a dash. `create "Notes Board"` makes the id
-  `notes-board` and the name `Notes board`. Pass `--id` and `--name` to choose
-  them. An id is 1-63 lower-case letters, digits and dashes, starting with a
-  letter or digit, and it becomes the plugin's origin, `helm-plugin://hello`.
-- The new plugin is checked with the validator before `create` reports
-  success.
+Keep the SDK current with `npm update @coledtaylor/helm-plugin-sdk`, so the
+validator matches the Helm you run.
 
 ## 3. What is in the folder
 
@@ -88,6 +89,8 @@ Next:
 hello/
 ├── helm-plugin.json    the manifest
 ├── icon.svg            the rail icon, drawn in the rail's own colours
+├── package.json        the SDK, as a development dependency
+├── .gitignore          keeps node_modules out of git
 ├── README.md
 └── pages/
     ├── panel.html      the sidebar panel
@@ -101,7 +104,7 @@ The manifest:
 
 ```json
 {
-  "$schema": "../helm/packages/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json",
   "apiVersion": 1,
   "id": "hello",
   "name": "Hello",
@@ -128,9 +131,9 @@ The manifest:
   button (the `open` action) and fills the body with `pages/panel.html`.
 - `tabs.page` is a tab the panel opens with `helm.tabs.open('page', ...)`.
 - `commands` adds **Open a tab** to the command palette (Ctrl+Shift+P).
-- `$schema` points at the SDK's schema, relative to the plugin, so your editor
-  completes and checks the manifest. Helm ignores it. If you move the plugin
-  or the clone, fix the path, or see [Link the SDK](#link-the-sdk-optional).
+- `$schema` points at the SDK's schema in `node_modules`, so after
+  `npm install` your editor completes and checks the manifest. Helm ignores
+  it.
 
 Every field is in the [manifest reference](Plugin-Manifest-Reference).
 
@@ -141,8 +144,7 @@ plugin page, so keep code in files.
 ## 4. Check it
 
 ```powershell
-cd C:\Users\you\src\hello
-node C:\Users\you\src\helm\packages\plugin-sdk\bin\helm-plugin.mjs validate
+npm run validate
 ```
 
 ```
@@ -224,32 +226,18 @@ Errors thrown by your page's scripts do not appear in Helm. Helm has no
 developer tools for plugin pages, so show failures on the page itself.
 [Debugging](Plugin-Debugging) covers what to do and the common mistakes.
 
-## Link the SDK (optional)
+## A plugin you already have
 
-To get `window.helm` types, the React hooks, or `npx helm-plugin`, give the
-plugin a `package.json` that links the SDK from your clone by path:
-
-```json
-{
-  "name": "hello",
-  "private": true,
-  "devDependencies": {
-    "@helm/plugin-sdk": "file:../helm/packages/plugin-sdk"
-  }
-}
-```
+To add the SDK to a plugin that has no `package.json` yet:
 
 ```powershell
-npm install
+npm init -y
+npm install --save-dev @coledtaylor/helm-plugin-sdk
 npx helm-plugin validate
 ```
 
-`create` does not write this file for you. Once the SDK is in
-`node_modules`, point `$schema` there so it survives moving folders:
-
-```json
-{ "$schema": "./node_modules/@helm/plugin-sdk/helm-plugin.schema.json" }
-```
+and point its manifest's `$schema` at
+`./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json`.
 
 ## Next steps
 

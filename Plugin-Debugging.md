@@ -204,7 +204,7 @@ never ran. In order of likelihood:
 | `alert`, `confirm`, `prompt`, `window.open` or a link does nothing | Plugin frames have no popups, modal dialogs or navigation off their origin. Draw your own confirmation in the page; offer a URL to copy instead of a link. |
 | A form reloads nothing and submits nothing | Form submission is blocked. Handle `submit` and call `event.preventDefault()`. |
 | An element with `hidden` still shows | A primitive class that sets `display` outranks the browser's `hidden` rule. Add `[hidden] { display: none !important; }` to your CSS. |
-| The React hooks are empty, or "Invalid hook call" | React is being resolved next to the linked SDK. Add `resolve: { dedupe: ['react', 'react-dom'] }` to your Vite config. See [the setup](Plugin-Styling-and-React#viteconfigts). |
+| The React hooks are empty, or "Invalid hook call" | The SDK is linked from a folder outside your project (`file:` or `npm link`), so React is being resolved next to it. Install the SDK from npm, or add `resolve: { dedupe: ['react', 'react-dom'] }` to your Vite config. See [the setup](Plugin-Styling-and-React#viteconfigts). |
 | WebAssembly fails with a `CompileError` | The page's policy has no `'wasm-unsafe-eval'`, so WebAssembly cannot compile in a plugin page. Run that code in the service instead. |
 
 ## Still stuck

@@ -349,12 +349,12 @@ Only `fetch` can be cancelled by the page.
 
 ## TypeScript
 
-The SDK types the whole bridge. Once the SDK is linked into your project (see
-[Plugin quick start](Plugin-Quick-Start#link-the-sdk-optional)), add the
+The SDK types the whole bridge. Once the SDK is installed in your project
+(see [Plugin quick start](Plugin-Quick-Start#2-install-the-sdk)), add the
 global types once, in a `.d.ts` file or `tsconfig.json`'s `types`:
 
 ```ts
-/// <reference types="@helm/plugin-sdk/global" />
+/// <reference types="@coledtaylor/helm-plugin-sdk/global" />
 ```
 
 That types `window.helm` and the global `helm`. The individual types are
@@ -373,8 +373,8 @@ import type {
   SecretState,
   SettingValue,
   StatusItem
-} from '@helm/plugin-sdk'
+} from '@coledtaylor/helm-plugin-sdk'
 ```
 
-React hooks over the bridge are in `@helm/plugin-sdk/react`; see
+React hooks over the bridge are in `@coledtaylor/helm-plugin-sdk/react`; see
 [Styling and React](Plugin-Styling-and-React#react).

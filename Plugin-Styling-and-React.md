@@ -237,11 +237,11 @@ plugin:
 
 ## React
 
-`@helm/plugin-sdk/react` has five hooks over the bridge. React is an optional
+`@coledtaylor/helm-plugin-sdk/react` has five hooks over the bridge. React is an optional
 peer dependency of the SDK; nothing else in it needs React.
 
 ```tsx
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@helm/plugin-sdk/react'
+import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@coledtaylor/helm-plugin-sdk/react'
 ```
 
 | Hook | Returns | Behaviour |
@@ -254,7 +254,7 @@ import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret 
 
 ```tsx
 import { useEffect, useState, type JSX } from 'react'
-import { useHelmEvent, useHelmSettings, useHelmVisible, useSecret } from '@helm/plugin-sdk/react'
+import { useHelmEvent, useHelmSettings, useHelmVisible, useSecret } from '@coledtaylor/helm-plugin-sdk/react'
 
 interface Run {
   id: string
@@ -356,16 +356,11 @@ Create `package.json`:
 }
 ```
 
-Then install the tools, and the SDK from your clone of Helm's repository (see
-[Plugin quick start](Plugin-Quick-Start#1-get-the-sdk)):
+Then install the tools and the SDK:
 
 ```powershell
-npm install --save-dev vite @vitejs/plugin-react react react-dom typescript @types/react @types/react-dom
-npm install --save-dev ..\helm\packages\plugin-sdk
+npm install --save-dev vite @vitejs/plugin-react react react-dom typescript @types/react @types/react-dom @coledtaylor/helm-plugin-sdk
 ```
-
-The second command records `"@helm/plugin-sdk": "file:../helm/packages/plugin-sdk"`
-and links the folder into `node_modules`.
 
 ### helm-plugin.json
 
@@ -373,7 +368,7 @@ The manifest names the built pages in `dist/`, never the sources.
 
 ```json
 {
-  "$schema": "./node_modules/@helm/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json",
   "apiVersion": 1,
   "id": "notes-board",
   "name": "Notes board",
@@ -410,9 +405,6 @@ export default defineConfig({
   // Relative asset URLs: Helm serves the folder at helm-plugin://<id>/.
   base: './',
   plugins: [react()],
-  // The SDK is linked from a Helm checkout, so its `import 'react'` would be
-  // looked up from there. Resolve React from this project instead.
-  resolve: { dedupe: ['react', 'react-dom'] },
   build: {
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,
@@ -426,20 +418,13 @@ export default defineConfig({
 })
 ```
 
-Three lines matter for Helm:
+Two lines matter for Helm:
 
 - **`base: './'`** keeps every asset URL relative. Helm serves the plugin at
   `helm-plugin://<id>/`, and a root-relative `/assets/...` would point at the
   wrong place.
 - **One `input` per page** the manifest names. `src/panels/main.html` is built
   to `dist/panels/main.html`, which is what the manifest points at.
-- **`resolve.dedupe`** is needed because the SDK is linked from outside your
-  project. Without it, Vite looks for React next to the SDK's real location.
-  When it finds none, the build prints `"useRef" is not exported by
-  "__vite-optional-peer-dep:react..."` and the hooks get an empty module. If
-  your Helm clone has its own `node_modules`, Vite can find React there
-  instead, and a page with two copies of React fails with React's
-  "Invalid hook call" error.
 
 Vite's production build puts no inline scripts in the HTML, which the plugin
 policy requires. Do not use plugins that inject one.
@@ -457,13 +442,13 @@ policy requires. Do not use plugins that inject one.
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "@helm/plugin-sdk/global"]
+    "types": ["vite/client", "@coledtaylor/helm-plugin-sdk/global"]
   },
   "include": ["src"]
 }
 ```
 
-`@helm/plugin-sdk/global` in `types` declares `window.helm` and the global
+`@coledtaylor/helm-plugin-sdk/global` in `types` declares `window.helm` and the global
 `helm` with their full types.
 
 ### src/notes.ts
@@ -547,7 +532,7 @@ h1 {
 ```tsx
 import { StrictMode, useEffect, useState, type JSX } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@helm/plugin-sdk/react'
+import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@coledtaylor/helm-plugin-sdk/react'
 import { CHANNEL, loadNotes, saveNotes, type Note } from '../notes'
 import '../styles.css'
 
@@ -696,7 +681,7 @@ does in a classic script. You do not need it anyway: with the global types,
 ## TypeScript without a bundler
 
 For plain JavaScript pages, the types still help in an editor. With the SDK
-linked, add a `jsconfig.json` with the SDK's global types:
+installed, add a `jsconfig.json` with the SDK's global types:
 
 ```json
 {
@@ -705,7 +690,7 @@ linked, add a `jsconfig.json` with the SDK's global types:
     "strict": false,
     "noEmit": true,
     "lib": ["ES2023", "DOM"],
-    "types": ["@helm/plugin-sdk/global"]
+    "types": ["@coledtaylor/helm-plugin-sdk/global"]
   },
   "include": ["pages"]
 }
@@ -716,5 +701,5 @@ such as `helm.badge.set('three')` or `helm.on('nope', ...)`. `checkJs` checks
 the rest of your code too, so expect it to ask about things like
 `document.getElementById` returning a plain `HTMLElement`.
 
-The manifest's own type is `PluginManifest`, exported from `@helm/plugin-sdk`
+The manifest's own type is `PluginManifest`, exported from `@coledtaylor/helm-plugin-sdk`
 alongside every bridge type; see [Bridge API](Plugin-Bridge-API#typescript).

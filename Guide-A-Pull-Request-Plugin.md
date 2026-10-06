@@ -17,7 +17,7 @@ If you have not made a plugin before, read [Plugin quick start](Plugin-Quick-Sta
 
 - **gh**, installed from [cli.github.com](https://cli.github.com) and signed in. Run `gh auth login` in a terminal, then `gh auth status` to confirm.
 - **Helm**, with Settings > Plugins.
-- Optional, for the checks in step 10: Node.js and a clone of the Helm repository, which holds the plugin SDK. See [Plugin quick start](Plugin-Quick-Start).
+- Optional, for the checks in step 10: Node.js, which fetches the plugin SDK from npm. See [Plugin quick start](Plugin-Quick-Start).
 
 Install gh before you start Helm, or restart Helm after installing it. Helm finds programs on the `PATH` it started with.
 
@@ -1200,11 +1200,11 @@ Helm's primitives are in a CSS layer, so any rule in `style.css` wins over them.
 
 Saving a file under `pages\` reloads the plugin a moment later.
 
-To check the folder the way Helm checks it on loading, without Helm, run the SDK's validator from your clone of Helm:
+To check the folder the way Helm checks it on loading, without Helm, run the SDK's validator:
 
 ```
 cd C:\Users\you\helm-plugins\pull-requests
-node C:\path\to\helm\packages\plugin-sdk\bin\helm-plugin.mjs validate
+npx @coledtaylor/helm-plugin-sdk validate
 ```
 
 It prints `Pull requests (pull-requests): Helm would load it.`, or every problem it found.
@@ -1225,17 +1225,17 @@ The JSDoc comments give TypeScript enough to check the plugin against the SDK's 
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["@helm/plugin-sdk/global"]
+    "types": ["@coledtaylor/helm-plugin-sdk/global"]
   },
   "include": ["pages/**/*.js"]
 }
 ```
 
-Then install TypeScript, link the SDK from your clone of Helm, and run it:
+Then install TypeScript and the SDK, and run it:
 
 ```
 npm init -y
-npm install --save-dev typescript file:C:/path/to/helm/packages/plugin-sdk
+npm install --save-dev typescript @coledtaylor/helm-plugin-sdk
 npx tsc -p jsconfig.json
 ```
 
