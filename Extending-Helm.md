@@ -13,6 +13,7 @@ unmodified TUI.
 |---|---|
 | Add a panel, a tab, a status-bar item or a command to Helm's window | [A plugin](Plugins-Overview) |
 | Show data from a web API or a local program inside Helm | [A plugin](Plugin-Network-Secrets-and-Programs) |
+| Give Claude Code sessions tools that read or change something of yours | [A plugin's tools](Plugin-Tools-for-Sessions) |
 | Change Helm's colours | [A custom theme](Custom-Themes) |
 | Start every new harness with the same `CLAUDE.md`, skills and folders | [A harness template](Harness-Templates) |
 | Use one repository's skills, agents and commands in a session started somewhere else | [Overlays](Overlays-and-Composed-Skills) |
@@ -27,10 +28,11 @@ JavaScript in an isolated frame, and they reach Helm through a small bridge
 object, `window.helm`. A plugin can call the web origins its manifest lists, run
 the programs its manifest names, and use secrets you type into Helm for it -
 Helm fills a secret into a request or a program's environment, and the page
-never sees the value.
+never sees the value. A plugin can also offer tools to the Claude Code sessions
+Helm starts, which its background page answers.
 
-A plugin cannot add tools to a Claude Code session, send notifications, reach
-an origin its manifest does not list, or use Node. If it breaks, the failure
+A plugin cannot send a session anything or read its conversation, send
+notifications, reach an origin its manifest does not list, or use Node. If it breaks, the failure
 shows inside its own panel or tab, not in the rest of Helm.
 
 **Where the files live:** anywhere you like. A plugin is a folder with a

@@ -35,7 +35,7 @@ the root you pick and composes the other projects' configuration into it.
 
 | You want to | Use |
 |---|---|
-| Add a panel, tab, status item or command to Helm | [Plugins](Plugins-Overview) |
+| Add a panel, tab, status item or command to Helm, or tools to its sessions | [Plugins](Plugins-Overview) |
 | Change how Helm looks | [Custom themes](Custom-Themes) |
 | Start new harnesses from your own scaffold | [Harness templates](Harness-Templates) |
 | Give a session skills from projects it was not started in | [Overlays and composed skills](Overlays-and-Composed-Skills) |
@@ -52,6 +52,8 @@ the root you pick and composes the other projects' configuration into it.
 - [Bridge API](Plugin-Bridge-API) - `window.helm`, member by member
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) -
   `helm.fetch`, the secret store, `helm.exec` and services
+- [Tools for sessions](Plugin-Tools-for-Sessions) - tools a plugin offers the
+  Claude Code sessions Helm starts
 - [Styling and React](Plugin-Styling-and-React) - the theme, the primitives
   stylesheet and the SDK's React helpers
 - [Frameworks](Plugin-Frameworks) - Svelte, Vue and any other framework, and

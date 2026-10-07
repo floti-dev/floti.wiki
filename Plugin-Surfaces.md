@@ -339,7 +339,8 @@ How a tab behaves:
 `background` is a page with no surface. It starts when the plugin is turned on
 (including when Helm starts) and runs until the plugin is turned off, whether
 or not any of its panels or tabs are open. It is the place to poll, to keep a
-badge or status item current, and to answer commands.
+badge or status item current, to answer commands, and to answer the
+[tools a session calls](Plugin-Tools-for-Sessions).
 
 `pages/background.html`:
 
@@ -407,6 +408,9 @@ above work.
 - **Keys never reach it**, because nothing on it can have focus.
 - **Commands without a tab arrive here** when there is a background page, and
   never at the panel.
+- **Tools are answered here, and only here.** `helm.tools.handle` works in the
+  background page and throws in a panel or tab. See
+  [Tools for sessions](Plugin-Tools-for-Sessions).
 - **It can do everything a page can**: fetch, run programs, open tabs, and ask
   for a secret (the dialog opens in Helm's window).
 - **A crash is final until Reload.** If the page fails to load or its process
@@ -550,5 +554,7 @@ Background pages forward nothing.
 
 - Every field used here: [Manifest reference](Plugin-Manifest-Reference)
 - Every call and event: [Bridge API](Plugin-Bridge-API)
+- Tools for Claude Code sessions, added to the same plugin:
+  [Tools for sessions](Plugin-Tools-for-Sessions)
 - Building the same thing with React and a bundler:
   [Styling and React](Plugin-Styling-and-React)

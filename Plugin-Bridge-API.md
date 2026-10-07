@@ -27,6 +27,7 @@ the manifest declares.
 | [`settings.get()`](#settingsget) | `Promise<Record<string, SettingValue>>` | Every setting's value. |
 | [`secrets.state(key)`](#secretsstate) | `Promise<'ready' \| 'missing'>` | Whether a secret can be used. |
 | [`secrets.request(key)`](#secretsrequest) | `Promise<'ready' \| 'missing'>` | Asks the user to store a secret. |
+| [`tools.handle(name, handler)`](#toolshandle) | `() => void` | Answers one of the plugin's tools for sessions. Background page only. |
 | [`on(event, listener)`](#on) | `() => void` | Subscribes to an event. |
 
 ### apiVersion
@@ -232,6 +233,53 @@ while one is open, it resolves `missing`. Call it in answer to something the
 user did, such as pressing an **Add token** button, rather than on page load:
 a dialog that appears on its own is easy to dismiss without reading.
 
+### tools.handle
+
+```ts
+tools.handle(name: string, handler: ToolHandler): () => void
+
+type ToolHandler = (args: Record<string, unknown>, call: ToolCall) => unknown
+
+interface ToolCall {
+  session: ToolSession   // who is calling
+  signal: AbortSignal    // aborts when nobody is waiting for the answer any more
+}
+
+interface ToolSession {
+  id: string    // Helm's id for the session, the same for every call it makes
+  name: string  // the session's name, as its tab shows it
+  cwd: string   // the folder it is working in
+}
+```
+
+Registers the handler for one of the tools in the manifest's
+[`agent.tools`](Plugin-Manifest-Reference#agent), and returns the function that
+removes it. Registering a name again replaces its handler. A name the manifest
+does not declare is accepted and never called.
+
+Only the background page answers tools. In a panel or a tab, `tools.handle`
+throws `invalid`, as it does for an empty name or a handler that is not a
+function. The throw is immediate, not a rejected promise.
+
+What the handler returns, once awaited, is the tool's result: a string as it
+is, `undefined` as `Done.`, anything else as JSON, 1,000,000 characters at
+most. What it throws fails the call, and the session reads the error's message.
+`args` is whatever the model sent, `{}` when it sent none, and is never checked
+against the tool's `inputSchema`.
+
+```js
+helm.tools.handle('list_runs', async ({ failedOnly }, { signal }) => {
+  const response = await helm.fetch('https://ci.example.com/api/runs', { signal })
+  const runs = await response.json()
+  return failedOnly === true ? runs.filter((run) => run.result === 'failed') : runs
+})
+```
+
+Register every handler as the page starts: a call that arrives before its
+handler waits 5 seconds for it, then fails. Calls, cancellation and every
+failure are in [Tools for sessions](Plugin-Tools-for-Sessions). Needs Helm
+2.2.0 or later; before that, `helm.tools` is undefined.
+
 ### on
 
 ```ts
@@ -280,6 +328,7 @@ A call that fails rejects with an `Error` whose `name` is `HelmError`, whose
 | `invalid` | `fetch` | Not a URL, or longer than 8192 characters; `CONNECT`, `TRACE` or `TRACK`; more than 200 headers; a body over 16 MB; a user name or password in the URL; a `{{key}}` in the host. |
 | | `exec` | Arguments that are not strings, or more than 256 of them; `stdin` that is not a string or is over 16 MB; a `timeoutMs` that is not a positive number; a program that wrote more than 16 MB to stdout or stderr. |
 | | `tabs.open`, `status.set`, `badge.set` | Parameters, a title, a status item or a count that breaks the rules above. |
+| | `tools.handle` | Called outside the background page; an empty name; a handler that is not a function. Thrown at once rather than rejected. |
 | `unavailable` | any call | The plugin is turned off, or Helm is shutting down, or Helm failed internally. Also: `exec` when the plugin already has 8 programs running; `tabs.open` with no window to open in; a `service:` request whose service was stopped while it waited. |
 | `service` | `fetch` to `service:` | The service is not running and could not be started: it failed to start, did not listen within 20 seconds, or crashed five times in a minute. |
 | `not-found` | `exec` | The program is not on this computer, or could not be started. |
@@ -372,7 +421,10 @@ import type {
   PluginManifest,
   SecretState,
   SettingValue,
-  StatusItem
+  StatusItem,
+  ToolCall,
+  ToolHandler,
+  ToolSession
 } from '@coledtaylor/helm-plugin-sdk'
 ```
 

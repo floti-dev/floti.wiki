@@ -23,9 +23,11 @@ request against that list.
 | Rail badge | A count on the rail button | set from any page with `helm.badge.set` |
 | Commands | Entries in the command palette (Ctrl+Shift+P) | `commands` |
 | Settings page | A form Helm draws in Settings from the fields you declare | `settings` |
+| Tools for sessions | Tools the Claude Code sessions Helm starts can call, answered by the background page | `agent` |
 
 Every surface is optional. [Plugin surfaces](Plugin-Surfaces) covers each one
-with a complete example.
+with a complete example, and [Tools for sessions](Plugin-Tools-for-Sessions)
+covers the tools.
 
 ## How a plugin runs
 
@@ -63,6 +65,7 @@ enforced by Helm and by Chromium, not by the plugin.
 | Network | `helm.fetch` is the only way out. Helm sends the request itself, only to origins listed in `network`, and checks every redirect hop against the same list. No cookies are sent or kept. |
 | Secrets | Tokens the user stores in Helm, encrypted with Windows' per-user encryption. Each is bound to the hosts it may go to and the plugins that may use it. A plugin writes `{{key}}`; Helm fills in the value on the way out. No page ever sees a value. |
 | Programs and services | A plugin can run programs named in `exec` and one long-running `service`. These are ordinary processes running as you, and Helm does not limit what they reach. Settings marks such a plugin: **Runs programs on this computer, with your rights.** |
+| Tools for sessions | A session's call reaches only the background page's handler, with the session's Helm id, name and working directory. The plugin never sees a session's conversation or token. Each plugin's tools can be switched off in Settings, which takes them from running sessions at once. |
 
 The last row is the edge of the sandbox. A plugin that declares no `exec` and
 no `service` can reach only the origins it lists. One that declares programs
@@ -88,8 +91,9 @@ detail and the reasoning.
 - Open a link in your browser or in Helm's browser pane. There is no bridge
   call for it; a page can put a URL on the clipboard instead.
 - Post desktop notifications.
-- Act in Claude Code sessions. Plugins add no agent tools and read nothing
-  from a session.
+- Start a Claude Code session, send one anything, or read its conversation.
+  A session can call a plugin's [tools](Plugin-Tools-for-Sessions); the
+  plugin only answers.
 - See a secret's value, or anything that belongs to another plugin.
 
 ## Managing plugins
@@ -115,13 +119,16 @@ Plugins in the Settings sidebar. It shows:
 - **Network**: the only origins it can reach.
 - **Programs**: the programs and service it runs, with the service's state,
   process id and port.
+- **Tools for sessions**: the tools it offers Claude Code sessions, and the
+  **Offer to sessions** switch that takes them away.
 - **Log**: the last 500 lines its service printed and what Helm noted about the
-  plugin (loads, reloads, crashes).
+  plugin (loads, reloads, crashes, tool calls).
 - **Remove**.
 
 **Turn off and turn on.** **Turn off** closes the plugin's tabs, removes its
 rail icon, status item and badge, stops its background page, ends any program
-or request in flight, and stops its service. **Turn on** reads the folder again
+or request in flight, stops its service, and takes its tools from every
+session. **Turn on** reads the folder again
 and brings it all back, except the tabs that were closed.
 
 **Reload.** **Reload** reads the folder again and restarts every page of the
@@ -152,6 +159,7 @@ value.
 | Add a panel, tab, background page, status item or command | [Plugin surfaces](Plugin-Surfaces) |
 | Look up `window.helm` | [Bridge API](Plugin-Bridge-API) |
 | Call an API with a token, run a program, keep a process running | [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) |
+| Give Claude Code sessions tools that use the plugin | [Tools for sessions](Plugin-Tools-for-Sessions) |
 | Match Helm's look, use React or TypeScript | [Styling and React](Plugin-Styling-and-React) |
 | Use Svelte, Vue or another framework | [Frameworks](Plugin-Frameworks) |
 | Find out why something does not work | [Debugging](Plugin-Debugging) |

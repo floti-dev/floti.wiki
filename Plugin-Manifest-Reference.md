@@ -37,6 +37,18 @@ it names exist.
     "run": { "title": "Run", "entry": "dist/tabs/run.html" }
   },
   "background": "dist/background/index.html",
+  "agent": {
+    "instructions": "The user's CI runs. Check list_runs before you say a build passed.",
+    "tools": {
+      "list_runs": {
+        "description": "Lists the latest CI runs, newest first, each with its id, branch and result.",
+        "inputSchema": {
+          "type": "object",
+          "properties": { "failedOnly": { "type": "boolean", "description": "Only the failed runs." } }
+        }
+      }
+    }
+  },
   "commands": [
     { "id": "open-latest", "title": "Open the latest run", "tab": "run" },
     { "id": "sync", "title": "Sync now" }
@@ -94,6 +106,7 @@ it names exist.
 | `panels` | object | no | Sidebar panels by name, at most 20. See [panels](#panels). |
 | `tabs` | object | no | Tabs by name, at most 50. See [tabs](#tabs). |
 | `background` | path | no | An `.html` page that runs while the plugin is on. |
+| `agent` | object | no | Tools the Claude Code sessions Helm starts can call, answered by the background page. See [agent](#agent). |
 | `commands` | array | no | Command palette entries, at most 100. See [commands](#commands). |
 | `settings` | array | no | The settings form Helm draws, at most 100 fields. See [settings](#settings). |
 | `network` | array | no | Origins `helm.fetch` may reach, at most 50. See [network](#network). |
@@ -135,9 +148,10 @@ program fails the call that runs it.
 | Secret keys | `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$` | 1-64 letters, digits, dots, dashes and underscores |
 | Setting keys | `^[A-Za-z][A-Za-z0-9_.-]{0,63}$` | 1-64 of the same, starting with a letter |
 | Environment variable names | `^[A-Za-z_][A-Za-z0-9_]{0,127}$` | a valid variable name |
+| Tool names (keys of `agent.tools`) | `^[a-z][a-z0-9_-]{0,47}$` | 1-48 lower-case letters, digits, dashes and underscores, starting with a letter |
 
-All of them start with a letter or digit, except that a setting key must start
-with a letter and an environment name may start with `_`.
+All of them start with a letter or digit, except that a setting key and a tool
+name must start with a letter and an environment name may start with `_`.
 
 ### Limits
 
@@ -154,6 +168,10 @@ with a letter and an environment name may start with `_`.
 | Programs in `exec` | 50 |
 | Fixed arguments per program or service | 64 |
 | Environment variables per program or service | 64 |
+| Tools in `agent` | 50 |
+| `agent.instructions`, and each tool's `description` | 2000 characters |
+| A tool's `inputSchema` | 16 KB as JSON |
+| A tool's full name in a session | 64 characters |
 | `helm-plugin.json` | 256 KB |
 | Icon | 64 KB |
 
@@ -263,6 +281,61 @@ screen. Declare one panel and point `rail` at it.
 An `.html` page with no surface. It starts when the plugin is turned on and
 runs until it is turned off. See
 [background page](Plugin-Surfaces#background-page).
+
+## agent
+
+```json
+"agent": {
+  "instructions": "The user's CI runs. Check list_runs before you say a build passed.",
+  "tools": {
+    "list_runs": {
+      "description": "Lists the latest CI runs, newest first, each with its id, branch and result.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "failedOnly": { "type": "boolean", "description": "Only the failed runs." } }
+      }
+    }
+  }
+}
+```
+
+Tools the Claude Code sessions Helm starts can call. Helm serves them to each
+session as an MCP server named `helm-plugin-<id>`, and the background page
+answers every call through
+[`helm.tools.handle`](Plugin-Bridge-API#toolshandle). Needs Helm 2.2.0 or
+later. [Tools for sessions](Plugin-Tools-for-Sessions) covers the whole
+feature.
+
+| Field | Rules |
+|---|---|
+| `instructions` | Optional. 1-2000 characters. Put in the system prompt of every session that has the tools, after a line naming the plugin. Say when to reach for the tools and how they fit together. |
+| `tools` | Required. 1-50 tools by name. |
+
+Each tool:
+
+| Field | Rules |
+|---|---|
+| key | The tool's name. 1-48 lower-case letters, digits, dashes and underscores, starting with a letter. |
+| `description` | Required. 1-2000 characters. What the model reads to decide when to call the tool. |
+| `inputSchema` | Optional. The tool's arguments, as a JSON Schema whose `type` is `"object"`, 16 KB at most as JSON. Without it, the tool takes no arguments. |
+
+`agent` needs `background`, because the background page is the one page
+running whenever a session might call:
+
+```
+agent.tools are answered by the background page, so the manifest needs a background
+```
+
+A session sees a tool as `mcp__helm-plugin-<id>__<name>`, and Claude takes tool
+names of 64 characters at most, so the plugin's id and the tool's name share
+that room:
+
+```
+agent.tools.list_failed_runs_for_a_branch_by_author: a session sees it as mcp__helm-plugin-build-watch__list_failed_runs_for_a_branch_by_author, which is 69 characters; Claude takes at most 64. Shorten the tool's name or the plugin's id
+```
+
+Helm passes `inputSchema` to the session as written and does not check a
+call's arguments against it. The handler checks them.
 
 ## commands
 
@@ -461,6 +534,10 @@ Common errors:
 | `service must have exactly one of command and node` | Both, or neither. |
 | `service.start must be "enable" or "demand"` | Any other value. |
 | `icon: icon.svg is over 64 KB` | A large icon. Simplify it or use a small PNG. |
+| `agent.tools are answered by the background page, so the manifest needs a background` | `agent` without `background`. |
+| `agent.tools key "listRuns" must be 1-48 lower-case letters, digits, dashes and underscores, starting with a letter` | Upper case or other characters in a tool's name. |
+| `agent.tools.list_runs.inputSchema must be a JSON Schema whose type is "object"` | A schema for a single value, such as `{ "type": "string" }`. Make it an object with one property. |
+| `agent.tools.<name>: a session sees it as ..., which is 69 characters; Claude takes at most 64` | The plugin's id and the tool's name together are too long. Shorten either. |
 
 ## Editor support
 
@@ -473,7 +550,8 @@ Point `$schema` at the SDK's schema for completion and inline errors:
 `helm-plugin create` writes exactly this, and `npm install` puts the schema
 there. The schema checks shapes, names and limits. It cannot check rules
 that span fields (`rail.panel` naming a panel, a command's `tab` naming a tab,
-`{{key}}` naming a declared secret) or files on disk, so run
+`{{key}}` naming a declared secret, `agent` needing `background`, a tool's full
+name fitting in 64 characters) or files on disk, so run
 `helm-plugin validate` too. One difference: the schema marks an unknown
 top-level field as an error, where Helm only warns.
 

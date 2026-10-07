@@ -20,6 +20,7 @@ failure looks like, and the mistakes that cause most of them.
 | The background page failed to load or stopped | The plugin's Settings page: *Its background page stopped: (the reason). Reload starts it again.* The status item and badge disappear. |
 | The service will not start or keeps crashing | The plugin's Settings page, under **Programs**: the service's state (`crashed`, `failed`) and last error, and the plugin's log. |
 | A bridge call failed | Only your code knows: the call rejects with an error whose `code` says why. |
+| A session's tool call failed | The session reads why, and the plugin's **Log** notes `<tool> failed: <message>`. [Every message](Plugin-Tools-for-Sessions#when-a-call-fails). |
 | Your script threw | Nowhere. Helm does not see it. |
 
 Each failed surface has **Reload**, which loads that page again, and
@@ -35,6 +36,8 @@ Each failed surface has **Reload**, which loads that page again, and
 - **Network**, **Programs** and **Secrets**: exactly what the loaded manifest
   declares, and whether each secret is stored and allowed. If something you
   added is not listed, Helm has not read it: check the manifest and reload.
+- **Tools for sessions**: the tools the loaded manifest declares, and whether
+  sessions are offered them.
 - **Log**: see below.
 - **Reload**: reads the folder again and restarts every page, the background
   page and the service. Use it after fixing anything Helm did not pick up by
@@ -48,6 +51,9 @@ seconds while the page is on screen. It holds:
 - what Helm noted about the plugin: `not loaded: ...`,
   `reloaded: pages/panel.js changed`, `reloaded from Settings`,
   `background page stopped: ...`;
+- each tool call a session made, each that failed, and the tools switch:
+  `add_note called by session "api-fix"`, `add_note failed: ...`,
+  `tools turned off for every session`;
 - what the service printed, stdout and stderr (stderr in red), and Helm's
   notes about it: `started ..., listening on 127.0.0.1:...`,
   `it exited with code 1; starting it again in 1s`,
@@ -187,6 +193,21 @@ never ran. In order of likelihood:
 | The service answers every request with 401 | Node lower-cases header names: read `req.headers['helm-service-token']`, and compare it with `HELM_SERVICE_TOKEN`, which changes every start. |
 | The service stays `failed` after the user stored a secret | A `{{key}}` in its `env` could not be filled when it first started, and Helm does not retry. Press **Reload**. Check `helm.secrets.state` before the first `service:` request. |
 | The plugin reloads over and over | Something writes into a folder Helm watches (one that holds a page, the icon or the service script), so each write reloads the plugin and restarts the service. Write data elsewhere. |
+
+### Tools for sessions
+
+| Symptom | Cause and fix |
+|---|---|
+| A session does not have the tools | A session's MCP servers are fixed when it starts, so start a new session after turning the plugin or its tools on. Only sessions Helm starts get them, never `claude` run in another terminal. Check the plugin is on and **Offer to sessions** is ticked, then run `/mcp` in the session to look for `helm-plugin-<id>`. |
+| A tool you added or renamed is missing | The session read the list of tools when it started. Start a new one. |
+| The session reads `... has no handler for ...` | No handler was registered within 5 seconds of the call. Register at the top level of the background page's script, not after an `await`, and use the manifest's key exactly. |
+| `helm.tools.handle` throws `invalid` | It was called in a panel or a tab. Only the background page answers tools. |
+| `helm.tools` is undefined | Helm is older than 2.2.0. |
+| The session reads `The plugin's background page stopped ...` | The page crashed or failed to load. Fix it and press **Reload**. |
+| A handler gets arguments the schema does not allow | Helm does not check arguments against `inputSchema`. Check them in the handler. |
+| A handler keeps working after the user interrupted the session | Pass the handler's `signal` to `helm.fetch`, and stop when it aborts. |
+| The answer is too long | Return fewer fields, or take a limit or a filter argument. 1,000,000 characters is the most, and every answer costs the session context. |
+| The manifest is refused over a tool's name | The plugin's id and the tool's name together make the name a session sees, 64 characters at most. Shorten either. |
 
 ### Surfaces
 

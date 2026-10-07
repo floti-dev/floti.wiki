@@ -1246,7 +1246,7 @@ If something does not appear where you expect it, see [Debugging](Plugin-Debuggi
 ## Limits and caveats
 
 - **No checkout, and nothing else that runs in your repositories.** A program runs in the plugin folder, and a plugin cannot see which folders Helm knows as projects. So the plugin cannot run `gh pr checkout`, or any command that needs a working tree; it copies the command for you to run.
-- **It cannot act in Claude Code sessions.** A plugin has no agent tools and cannot start, type into or read a session. The review prompt is a paste for that reason.
+- **It cannot start work in a Claude Code session.** A plugin cannot start a session, type into one or read one; a session can only call the [tools](Plugin-Tools-for-Sessions) a plugin offers. The review prompt is a paste for that reason.
 - **No notifications.** A plugin cannot post them. The badge and the status bar item are how it gets your attention.
 - **Rate limits.** `gh search prs` uses GitHub's search API, which allows a signed-in user about 30 requests a minute, and each check is one request. The default of one check every 5 minutes is far below that. Each tab you open or refresh is one `gh pr view`, which counts against GitHub's general API limit. If you hit a limit, the plugin says so and the next check tries again.
 - **Polling costs something.** Every check starts a gh process and makes a network round trip, whether or not the panel is open. That is the price of a live badge. If you do not need one, raise **Check every**, or turn the plugin off in Settings > Plugins.
