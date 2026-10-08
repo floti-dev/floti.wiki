@@ -172,6 +172,7 @@ value.
 | Add a panel, tab, background page, status item or command | [Plugin surfaces](Plugin-Surfaces) |
 | Look up `window.helm` | [Bridge API](Plugin-Bridge-API) |
 | Call an API with a token, run a program, keep a process running | [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) |
+| Keep data: browser storage, or a database file of your own | [Data and storage](Plugin-Data-and-Storage) |
 | Give Claude Code sessions tools that use the plugin | [Tools for sessions](Plugin-Tools-for-Sessions) |
 | Start a session from the plugin, or show which sessions are running | [Plugin sessions](Plugin-Sessions) |
 | Match Helm's look, use React or TypeScript | [Styling and React](Plugin-Styling-and-React) |

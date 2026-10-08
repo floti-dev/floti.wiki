@@ -381,6 +381,7 @@ two minutes, 32 MB, the whole response at once. A request may not contain
   service script's own folder. A service that writes its data there reloads
   the plugin, which restarts the service. Keep data elsewhere, for example in
   a folder of its own under `%LOCALAPPDATA%`. The same goes for programs.
+  [Data and storage](Plugin-Data-and-Storage) has the conventions.
 
 ## Why it is built this way
 
