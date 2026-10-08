@@ -8,7 +8,7 @@ like part of Helm rather than a website inside it.
 | Surface | Declared with | Driven from a page with |
 |---|---|---|
 | [Rail button and panel](#rail-button-and-panel) | `rail`, `panels` | `helm.on('action')` |
-| [Tabs](#tabs) | `tabs` | `helm.tabs.open`, `helm.surface.setTitle` |
+| [Tabs](#tabs) | `tabs`, and `pageStrip` for [pages in one tab](#pages-in-one-tab) | `helm.tabs.open`, `helm.surface.setTitle` |
 | [Background page](#background-page) | `background` | everything |
 | [Status bar item](#status-bar-item) | nothing | `helm.status.set` |
 | [Rail badge](#rail-badge) | `rail` | `helm.badge.set` |
@@ -333,6 +333,39 @@ How a tab behaves:
   they are and their pages load again.
 - **Visible only in front.** A tab behind another in its pane is kept, hidden,
   with `helm.visible` false. Pause polling while it is hidden.
+
+### Pages in one tab
+
+A plugin that opens many tabs, such as a list, then an item, then another, can
+keep them out of the pane's strip:
+
+```json
+"pageStrip": true
+```
+
+Its tabs then open as pages inside one tab of its own, named for the plugin,
+with a strip of pages along its top, the way Helm's Browser tab holds its
+pages. Nothing in the pages changes: `tabs` still declares them,
+`helm.context.surface` is still `'tab'`, and the same calls drive them.
+
+| Call or action | Without `pageStrip` | With `pageStrip` |
+|---|---|---|
+| `helm.tabs.open(tab, params)` | Opens a tab in the pane, or brings forward the one with the same parameters | Opens a page at the end of the plugin's strip, or brings forward the one with the same parameters. The plugin's tab comes to the front of its pane, and opens in the focused pane if it is not open. |
+| `helm.surface.setTitle(title)` | Names the tab in the pane's strip | Names the page in the plugin's strip |
+| Closing | Closes the tab | Ctrl+W or the page's close button closes the page. Closing the last page closes the plugin's tab. |
+| Reordering | Drag the tab | Drag the page, or Ctrl+Shift+Left and Right |
+| Splitting, dragging between panes | Each tab on its own | The plugin's tab moves with all its pages |
+
+- **Restored on start.** The pages are saved with the layout, inside the
+  plugin's tab, and reopened as tabs are.
+- **50 pages at most.** Opening one more closes the page opened longest ago
+  that is not in front.
+- **One page in front.** A page behind another in the strip is kept with its
+  state, hidden, as a tab behind another is.
+
+Without `pageStrip`, or with `false`, each tab is a tab of its own in the pane.
+Needs Helm 2.3.0 or later; an older Helm warns that `pageStrip` is not a
+manifest field and opens each tab as its own.
 
 ## Background page
 

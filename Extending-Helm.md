@@ -29,9 +29,12 @@ object, `window.helm`. A plugin can call the web origins its manifest lists, run
 the programs its manifest names, and use secrets you type into Helm for it -
 Helm fills a secret into a request or a program's environment, and the page
 never sees the value. A plugin can also offer tools to the Claude Code sessions
-Helm starts, which its background page answers.
+Helm starts, which its background page answers. From a click, it can ask Helm
+to start a session with a first message, which you see and agree to first, and
+open an `https` link in Helm's Browser tab. It can see which sessions Helm
+started and whether each is working.
 
-A plugin cannot send a session anything or read its conversation, send
+A plugin cannot send a running session anything or read its conversation, send
 notifications, reach an origin its manifest does not list, or use Node. If it breaks, the failure
 shows inside its own panel or tab, not in the rest of Helm.
 

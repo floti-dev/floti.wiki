@@ -47,13 +47,15 @@ the root you pick and composes the other projects' configuration into it.
 - [Quick start](Plugin-Quick-Start) - from an empty folder to a panel in Helm
 - [Manifest reference](Plugin-Manifest-Reference) - every field of
   `helm-plugin.json`
-- [Surfaces](Plugin-Surfaces) - rail and panels, tabs, the background page,
-  status bar, badge and commands
+- [Surfaces](Plugin-Surfaces) - rail and panels, tabs and pages in one tab,
+  the background page, status bar, badge and commands
 - [Bridge API](Plugin-Bridge-API) - `window.helm`, member by member
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) -
   `helm.fetch`, the secret store, `helm.exec` and services
 - [Tools for sessions](Plugin-Tools-for-Sessions) - tools a plugin offers the
   Claude Code sessions Helm starts
+- [Starting and seeing sessions](Plugin-Sessions) - a plugin asks to start a
+  session from a click, and sees which sessions are running
 - [Styling and React](Plugin-Styling-and-React) - the theme, the primitives
   stylesheet and the SDK's React helpers
 - [Frameworks](Plugin-Frameworks) - Svelte, Vue and any other framework, and

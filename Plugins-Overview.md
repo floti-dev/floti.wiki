@@ -18,16 +18,22 @@ request against that list.
 | Rail button and panel | An icon on Helm's rail that opens the plugin's page in the sidebar, under a header Helm draws | `rail`, `panels` |
 | Panel actions | Up to five icon buttons in that panel's header | `panels.<name>.actions` |
 | Tabs | Pages that open in Helm's panes and split, drag and restore like Helm's own tabs | `tabs` |
+| Pages in one tab | The plugin's tabs as pages in one tab of its own, with a strip of pages, like Helm's Browser tab | `pageStrip` |
 | Background page | A page with nothing on screen that runs while the plugin is on | `background` |
 | Status bar item | One line of text on Helm's status bar, in one of five tones | set from any page with `helm.status.set` |
 | Rail badge | A count on the rail button | set from any page with `helm.badge.set` |
 | Commands | Entries in the command palette (Ctrl+Shift+P) | `commands` |
 | Settings page | A form Helm draws in Settings from the fields you declare | `settings` |
 | Tools for sessions | Tools the Claude Code sessions Helm starts can call, answered by the background page | `agent` |
+| Starting sessions | A click in the plugin asks Helm to start a Claude Code session with a first message; you see it and start it or not | `sessions: ["start"]` |
+| Seeing sessions | The plugin sees the sessions Helm started: name, folder, and whether each is working | `sessions: ["list"]` |
+| Links | A click in the plugin opens an `https` page in Helm's Browser tab | nothing; `helm.open` from a click |
 
 Every surface is optional. [Plugin surfaces](Plugin-Surfaces) covers each one
-with a complete example, and [Tools for sessions](Plugin-Tools-for-Sessions)
-covers the tools.
+with a complete example, [Tools for sessions](Plugin-Tools-for-Sessions)
+covers the tools, and [Plugin sessions](Plugin-Sessions) covers starting and
+seeing sessions. Pages in one tab, sessions and links need Helm 2.3.0 or later
+(SDK 1.3.0 for their types and validation).
 
 ## How a plugin runs
 
@@ -66,6 +72,8 @@ enforced by Helm and by Chromium, not by the plugin.
 | Secrets | Tokens the user stores in Helm, encrypted with Windows' per-user encryption. Each is bound to the hosts it may go to and the plugins that may use it. A plugin writes `{{key}}`; Helm fills in the value on the way out. No page ever sees a value. |
 | Programs and services | A plugin can run programs named in `exec` and one long-running `service`. These are ordinary processes running as you, and Helm does not limit what they reach. Settings marks such a plugin: **Runs programs on this computer, with your rights.** |
 | Tools for sessions | A session's call reaches only the background page's handler, with the session's Helm id, name and working directory. The plugin never sees a session's conversation or token. Each plugin's tools can be switched off in Settings, which takes them from running sessions at once. |
+| Sessions | With `sessions` in its manifest, a plugin can ask to start a session, only from a click and only once you agree in Helm's dialog, which shows the folder, name, first message and command. It can see the sessions Helm started (name, folder, state, activity), never anything said in them. Settings lists both under **Sessions**. |
+| Links | `helm.open` opens an `https` address in Helm's Browser tab, only from a click, one a second, and only where an address you typed could go. The plugin cannot read, drive or close the page. |
 
 The last row is the edge of the sandbox. A plugin that declares no `exec` and
 no `service` can reach only the origins it lists. One that declares programs
@@ -88,12 +96,15 @@ detail and the reasoning.
   remote scripts. The same policy stops WebAssembly from compiling.
 - Contain a frame, open a window or popup, show `alert`/`confirm`/`prompt`, or
   download a file.
-- Open a link in your browser or in Helm's browser pane. There is no bridge
-  call for it; a page can put a URL on the clipboard instead.
+- Open a link anywhere but Helm's Browser tab, or without a click. A link goes
+  there through [`helm.open`](Plugin-Bridge-API#open), from a click in the
+  page, and the plugin cannot read or drive the page it opened.
 - Post desktop notifications.
-- Start a Claude Code session, send one anything, or read its conversation.
-  A session can call a plugin's [tools](Plugin-Tools-for-Sessions); the
-  plugin only answers.
+- Send a running Claude Code session anything, or read its conversation. A
+  session can call a plugin's [tools](Plugin-Tools-for-Sessions); the plugin
+  only answers. A plugin can ask to start a session, which you see and agree
+  to first, and see which sessions are running, but not what is said in them.
+  See [Plugin sessions](Plugin-Sessions).
 - See a secret's value, or anything that belongs to another plugin.
 
 ## Managing plugins
@@ -119,6 +130,8 @@ Plugins in the Settings sidebar. It shows:
 - **Network**: the only origins it can reach.
 - **Programs**: the programs and service it runs, with the service's state,
   process id and port.
+- **Sessions**: whether it can ask to start sessions and whether it sees
+  them, when its manifest declares `sessions`.
 - **Tools for sessions**: the tools it offers Claude Code sessions, and the
   **Offer to sessions** switch that takes them away.
 - **Log**: the last 500 lines its service printed and what Helm noted about the
@@ -160,6 +173,7 @@ value.
 | Look up `window.helm` | [Bridge API](Plugin-Bridge-API) |
 | Call an API with a token, run a program, keep a process running | [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) |
 | Give Claude Code sessions tools that use the plugin | [Tools for sessions](Plugin-Tools-for-Sessions) |
+| Start a session from the plugin, or show which sessions are running | [Plugin sessions](Plugin-Sessions) |
 | Match Helm's look, use React or TypeScript | [Styling and React](Plugin-Styling-and-React) |
 | Use Svelte, Vue or another framework | [Frameworks](Plugin-Frameworks) |
 | Find out why something does not work | [Debugging](Plugin-Debugging) |

@@ -354,8 +354,8 @@ export async function viewPullRequest(repo, number) {
 }
 
 /**
- * Opens the pull request in the default browser. A plugin page cannot open
- * windows, but gh can.
+ * Opens the pull request in the default browser, through gh. (helm.open would
+ * open it in Helm's Browser tab instead.)
  *
  * @param {string} repo
  * @param {number} number
@@ -1016,7 +1016,7 @@ function reviewMark(decision) {
   return null
 }
 
-/** A plugin page cannot open windows, so gh opens the browser. */
+/** gh opens the pull request in the default browser. */
 async function openOnGitHub() {
   try {
     await openInBrowser(repo, number)
@@ -1065,8 +1065,8 @@ If you want rendered markdown anyway, bundle a renderer and a sanitiser into the
 
 ### The buttons
 
-- **Open on GitHub** runs `gh pr view 42 --repo=octo-org/widgets --web`. A plugin page cannot open windows or leave its own origin, but gh can open your default browser.
-- **Copy review prompt** copies the **Review prompt** setting with `{url}` replaced, by default `/code-review https://github.com/octo-org/widgets/pull/42`. Paste it into a Claude Code session in that repository. A plugin cannot start a session, type into one or read one, so the paste is yours. If your sessions use a different review command, change the setting.
+- **Open on GitHub** runs `gh pr view 42 --repo=octo-org/widgets --web`, which opens your default browser. A plugin page cannot open windows or leave its own origin. To open the pull request in Helm's Browser tab instead, call [`helm.open`](Plugin-Bridge-API#open) with its `https` address from the click handler (Helm 2.3.0 or later).
+- **Copy review prompt** copies the **Review prompt** setting with `{url}` replaced, by default `/code-review https://github.com/octo-org/widgets/pull/42`. Paste it into a Claude Code session in that repository. A plugin cannot type into a running session or read one, so the paste is yours. If your sessions use a different review command, change the setting.
 - **Copy checkout command** copies `gh pr checkout 42 --repo octo-org/widgets` for you to run in a terminal in your clone. The plugin cannot run it; see [Limits and caveats](#limits-and-caveats).
 
 Writing text to the clipboard is the one browser permission a plugin page has. It works from a click; the tab shows what happened under the buttons.
@@ -1246,7 +1246,7 @@ If something does not appear where you expect it, see [Debugging](Plugin-Debuggi
 ## Limits and caveats
 
 - **No checkout, and nothing else that runs in your repositories.** A program runs in the plugin folder, and a plugin cannot see which folders Helm knows as projects. So the plugin cannot run `gh pr checkout`, or any command that needs a working tree; it copies the command for you to run.
-- **It cannot start work in a Claude Code session.** A plugin cannot start a session, type into one or read one; a session can only call the [tools](Plugin-Tools-for-Sessions) a plugin offers. The review prompt is a paste for that reason.
+- **It does not start the review session.** A plugin can ask Helm to start a session with a first message ([Plugin sessions](Plugin-Sessions)), but it must name the folder, and this plugin does not know where your clone is. Once a session is running, a plugin cannot type into it or read it; a session can only call the [tools](Plugin-Tools-for-Sessions) a plugin offers. The review prompt is a paste for those reasons.
 - **No notifications.** A plugin cannot post them. The badge and the status bar item are how it gets your attention.
 - **Rate limits.** `gh search prs` uses GitHub's search API, which allows a signed-in user about 30 requests a minute, and each check is one request. The default of one check every 5 minutes is far below that. Each tab you open or refresh is one `gh pr view`, which counts against GitHub's general API limit. If you hit a limit, the plugin says so and the next check tries again.
 - **Polling costs something.** Every check starts a gh process and makes a network round trip, whether or not the panel is open. That is the price of a live badge. If you do not need one, raise **Check every**, or turn the plugin off in Settings > Plugins.

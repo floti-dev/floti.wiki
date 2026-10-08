@@ -36,7 +36,9 @@ it names exist.
   "tabs": {
     "run": { "title": "Run", "entry": "dist/tabs/run.html" }
   },
+  "pageStrip": true,
   "background": "dist/background/index.html",
+  "sessions": ["start", "list"],
   "agent": {
     "instructions": "The user's CI runs. Check list_runs before you say a build passed.",
     "tools": {
@@ -105,8 +107,10 @@ it names exist.
 | `rail` | object | no | A rail button that opens a panel. See [rail](#rail). |
 | `panels` | object | no | Sidebar panels by name, at most 20. See [panels](#panels). |
 | `tabs` | object | no | Tabs by name, at most 50. See [tabs](#tabs). |
+| `pageStrip` | boolean | no | `true` opens the tabs as pages in one tab of the plugin's own, with its own strip of pages. Default `false`. See [pageStrip](#pagestrip). |
 | `background` | path | no | An `.html` page that runs while the plugin is on. |
 | `agent` | object | no | Tools the Claude Code sessions Helm starts can call, answered by the background page. See [agent](#agent). |
+| `sessions` | array | no | What the plugin's pages may do with the Claude Code sessions Helm hosts: `"start"`, `"list"`, or both. See [sessions](#sessions). |
 | `commands` | array | no | Command palette entries, at most 100. See [commands](#commands). |
 | `settings` | array | no | The settings form Helm draws, at most 100 fields. See [settings](#settings). |
 | `network` | array | no | Origins `helm.fetch` may reach, at most 50. See [network](#network). |
@@ -272,6 +276,25 @@ screen. Declare one panel and point `rail` at it.
 | `title` | Required. 1-60 characters. The tab's title until the page or `tabs.open` sets one. |
 | `entry` | Required. An `.html` page. |
 
+## pageStrip
+
+```json
+"pageStrip": true
+```
+
+With `true`, the plugin's tabs open as pages inside one tab of its own, named
+for the plugin, with a strip of pages, the way Helm's Browser tab holds its
+pages. Without it, or with `false`, each tab is a tab of its own in the pane.
+Nothing else in the manifest changes: `tabs` still declares the pages, and
+`helm.tabs.open` still opens them. See
+[pages in one tab](Plugin-Surfaces#pages-in-one-tab). Needs Helm 2.3.0 or
+later.
+
+| Message | Cause |
+|---|---|
+| `pageStrip must be true or false` | Any other value. |
+| `pageStrip has no tabs to hold: ...` | A warning: the manifest declares no `tabs`. |
+
 ## background
 
 ```json
@@ -336,6 +359,29 @@ agent.tools.list_failed_runs_for_a_branch_by_author: a session sees it as mcp__h
 
 Helm passes `inputSchema` to the session as written and does not check a
 call's arguments against it. The handler checks them.
+
+## sessions
+
+```json
+"sessions": ["start", "list"]
+```
+
+What the plugin's pages may do with the Claude Code sessions Helm hosts. Each
+value at most once, in any order. Needs Helm 2.3.0 or later.
+[Plugin sessions](Plugin-Sessions) covers the whole feature.
+
+| Value | Lets the pages |
+|---|---|
+| `"start"` | Ask Helm to start a session in a folder, with a first message, through [`helm.sessions.start`](Plugin-Bridge-API#sessionsstart). Only from a click in a panel or a tab, and only once the user agrees in Helm's dialog. |
+| `"list"` | See the sessions Helm started this run, through [`helm.sessions.list`](Plugin-Bridge-API#sessionslist) and the `sessions` event. Nothing of a session's conversation is in it. |
+
+Without a value, the matching call fails with `not-declared`.
+
+| Message | Cause |
+|---|---|
+| `sessions must be a list of "start" and "list"` | Not an array, or another value in it. |
+| `sessions lists the same thing twice` | A value repeated. |
+| `sessions "start" needs a panel or a tab: ...` | A warning: only a click in a panel or a tab can ask for a session, and the manifest declares neither. |
 
 ## commands
 

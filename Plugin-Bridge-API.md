@@ -20,6 +20,7 @@ the manifest declares.
 | [`visible`](#visible) | `boolean` | Whether the surface is on screen. |
 | [`fetch(input, init?)`](#fetch) | `Promise<Response>` | A request, sent by Helm. |
 | [`exec(name, args?, options?)`](#exec) | `Promise<ExecResult>` | Runs a program from `exec`. |
+| [`open(url)`](#open) | `Promise<void>` | Opens an `https` address in Helm's Browser tab, from a click. |
 | [`tabs.open(tab, params?, options?)`](#tabsopen) | `Promise<void>` | Opens one of the plugin's tabs. |
 | [`surface.setTitle(title)`](#surfacesettitle) | `void` | Names this tab in the strip. |
 | [`status.set(item)`](#statusset) | `Promise<void>` | Sets or clears the status bar item. |
@@ -27,6 +28,8 @@ the manifest declares.
 | [`settings.get()`](#settingsget) | `Promise<Record<string, SettingValue>>` | Every setting's value. |
 | [`secrets.state(key)`](#secretsstate) | `Promise<'ready' \| 'missing'>` | Whether a secret can be used. |
 | [`secrets.request(key)`](#secretsrequest) | `Promise<'ready' \| 'missing'>` | Asks the user to store a secret. |
+| [`sessions.start(request)`](#sessionsstart) | `Promise<'started' \| 'cancelled'>` | Asks to start a Claude Code session, from a click. |
+| [`sessions.list()`](#sessionslist) | `Promise<PluginSession[]>` | The sessions Helm started this run. |
 | [`tools.handle(name, handler)`](#toolshandle) | `() => void` | Answers one of the plugin's tools for sessions. Background page only. |
 | [`on(event, listener)`](#on) | `() => void` | Subscribes to an event. |
 
@@ -129,6 +132,39 @@ exits, when `timeoutMs` passes (default 60 seconds, at most 10 minutes), or
 when the plugin is reloaded or turned off. Details in
 [programs](Plugin-Network-Secrets-and-Programs#programs).
 
+### open
+
+```ts
+open(url: string): Promise<void>
+```
+
+Opens a page in Helm's Browser tab, beside the user's own pages. No manifest
+field is needed.
+
+```js
+link.addEventListener('click', (event) => {
+  event.preventDefault()
+  helm.open(link.href).catch(showProblem)
+})
+```
+
+- **Only from a click.** Call it from the handler of a click or key press the
+  user just made in a panel or a tab. Anything else, the background page
+  included, rejects with `not-allowed`.
+- **`https` only**, with no user name or password in the address, up to 2048
+  characters. Anything else rejects with `invalid`.
+- **One link a second.** A second call sooner, such as a double click's,
+  rejects with `busy`.
+- It resolves once Helm has the address, not once the page has loaded.
+- The page goes where any address typed in the Browser tab may go. When the
+  user has kept the Browser tab to this computer, the new tab says so instead
+  of loading.
+- The page is the user's, signed in wherever they are signed in. The plugin
+  cannot read it, drive it or close it, and nothing that happens there reaches
+  the plugin.
+
+Needs Helm 2.3.0 or later; before that, `helm.open` is undefined.
+
 ### tabs.open
 
 ```ts
@@ -146,6 +182,10 @@ has loaded.
 - `options.title`, 1-120 characters, names the tab until its page calls
   `surface.setTitle`. Passing a title for a tab that is already open renames it.
 
+With [`pageStrip`](Plugin-Manifest-Reference#pagestrip) in the manifest, it
+opens a page in the plugin's one tab, or brings forward the page with the same
+parameters, and brings that tab to the front of its pane.
+
 See [tabs](Plugin-Surfaces#tabs).
 
 ### surface.setTitle
@@ -156,7 +196,8 @@ surface.setTitle(title: string | null): void
 
 Names this tab in the tab strip. `null`, or a blank string, puts back the
 manifest's title for the tab. The title is trimmed and cut at 120 characters.
-It returns nothing and cannot fail. It has no effect outside a tab.
+It returns nothing and cannot fail. It has no effect outside a tab. In a
+plugin with `pageStrip`, it names the page in the plugin's strip of pages.
 
 The page's title and the `title` passed to `tabs.open` are the same setting:
 the tab shows whichever was given last, and Helm saves it with the layout.
@@ -233,6 +274,71 @@ while one is open, it resolves `missing`. Call it in answer to something the
 user did, such as pressing an **Add token** button, rather than on page load:
 a dialog that appears on its own is easy to dismiss without reading.
 
+### sessions.start
+
+```ts
+sessions.start(request: SessionStartRequest): Promise<SessionStartResult>
+
+interface SessionStartRequest {
+  cwd: string     // an absolute path to a folder that exists
+  prompt: string  // the first message: one line, up to 2000 characters, no ", not starting with -
+  name?: string   // the tab's and session's name, up to 60 characters; the folder's name when absent
+}
+
+type SessionStartResult = 'started' | 'cancelled'
+```
+
+Asks Helm to start a Claude Code session in `cwd`, with `prompt` as its first
+message. Needs `"start"` in the manifest's [`sessions`](Plugin-Manifest-Reference#sessions),
+or it fails with `not-declared`.
+
+```js
+button.addEventListener('click', async () => {
+  const result = await helm.sessions.start({ cwd: 'C:\\work\\api', prompt: 'work on API-12', name: 'API-12' })
+  if (result === 'started') showStarted()
+})
+```
+
+- Only from a click or key press the user just made in a panel or a tab. Any
+  other call, the background page's included, rejects with `not-allowed`.
+- Helm shows the folder, the name, the first message and the command it will
+  run, and the user starts it or cancels. It resolves `started` once the
+  session's tab is open, and `cancelled` when the user said no or the page went
+  away first.
+- While one request from the plugin is on screen, another rejects with `busy`.
+- A request that breaks the rules above rejects with `invalid`.
+
+After it starts, the session is the user's: a plugin cannot type into it, read
+it or end it. See [Plugin sessions](Plugin-Sessions#starting-a-session).
+Needs Helm 2.3.0 or later; before that, `helm.sessions` is undefined.
+
+### sessions.list
+
+```ts
+sessions.list(): Promise<PluginSession[]>
+
+interface PluginSession {
+  id: string                 // the same id a tool call from this session carries as session.id
+  name: string               // what its tab is called now
+  cwd: string                // the folder it is working in
+  state: 'running' | 'ended'
+  activity: 'busy' | 'idle' | 'waiting' | 'shell' | null
+  activitySince: number | null  // epoch ms
+  startedAt: number             // epoch ms
+  endedAt: number | null        // epoch ms, null while it runs
+}
+```
+
+The Claude Code sessions Helm started since it opened, running and ended,
+oldest first. Helm keeps the last 100 that ended. Only sessions Helm started
+are listed, and nothing of a session's conversation is in it. The `sessions`
+event carries the same list whenever it changes. Needs `"list"` in the
+manifest's [`sessions`](Plugin-Manifest-Reference#sessions), or it fails with
+`not-declared`. Any page may call it, the background page included.
+
+Every field is described in
+[Plugin sessions](Plugin-Sessions#seeing-sessions). Needs Helm 2.3.0 or later.
+
 ### tools.handle
 
 ```ts
@@ -300,6 +406,7 @@ own. An event name that does not exist is accepted and never fires.
 | `secrets` | `Record<string, 'ready' \| 'missing'>` | every page of a plugin that declares secrets | A secret was stored, changed or removed in Helm. Carries the state of every key the manifest declares; it can fire when none of yours changed. |
 | `command` | `{ id: string }` | the background page, or the rail panel when there is none | A command without `tab` was chosen in the palette. |
 | `action` | `{ id: string }` | the rail panel | One of the panel's header actions was pressed. |
+| `sessions` | `PluginSession[]` | every page of a plugin whose `sessions` lists `"list"` | A session Helm hosts started, ended, was renamed or changed what it is doing. Carries every session, as `sessions.list()` would. |
 
 ```js
 helm.on('visibility', (shown) => (shown ? startPolling() : stopPolling()))
@@ -322,6 +429,7 @@ A call that fails rejects with an `Error` whose `name` is `HelmError`, whose
 | | `exec` | The name is not a key of `exec`. |
 | | `tabs.open` | The tab is not a key of `tabs`. |
 | | `secrets.state`, `secrets.request` | The key is not in `secrets`. |
+| | `sessions.start`, `sessions.list` | The manifest's `sessions` does not list `"start"` or `"list"`. |
 | `secret` | `fetch`, `exec` | A `{{key}}` is not declared, not stored, not allowed for this plugin, not allowed for the request's host, or cannot be decrypted on this computer; a secret with a line break was put in a header; a request to the plugin's own service contains a `{{key}}`. |
 | `network` | `fetch` | The request could not be made or was cut off; `redirect: 'error'` met a redirect; more than 20 redirects; the response was over 32 MB. |
 | `timeout` | `fetch` | No complete answer within two minutes. |
@@ -329,9 +437,14 @@ A call that fails rejects with an `Error` whose `name` is `HelmError`, whose
 | | `exec` | Arguments that are not strings, or more than 256 of them; `stdin` that is not a string or is over 16 MB; a `timeoutMs` that is not a positive number; a program that wrote more than 16 MB to stdout or stderr. |
 | | `tabs.open`, `status.set`, `badge.set` | Parameters, a title, a status item or a count that breaks the rules above. |
 | | `tools.handle` | Called outside the background page; an empty name; a handler that is not a function. Thrown at once rather than rejected. |
-| `unavailable` | any call | The plugin is turned off, or Helm is shutting down, or Helm failed internally. Also: `exec` when the plugin already has 8 programs running; `tabs.open` with no window to open in; a `service:` request whose service was stopped while it waited. |
+| | `open` | Not an address; not `https`; a user name or password in it; over 2048 characters. |
+| | `sessions.start` | `cwd` not an absolute path to a folder that exists; `prompt` empty, over 2000 characters, more than one line, holding a `"` or starting with `-`; `name` blank, over 60 characters or more than one line. |
+| `unavailable` | any call | The plugin is turned off, or Helm is shutting down, or Helm failed internally. Also: `exec` when the plugin already has 8 programs running; `tabs.open`, `open` or `sessions.start` with no window to open in; a `service:` request whose service was stopped while it waited; `sessions.start` when the session could not be launched after the user agreed. |
 | `service` | `fetch` to `service:` | The service is not running and could not be started: it failed to start, did not listen within 20 seconds, or crashed five times in a minute. |
 | `not-found` | `exec` | The program is not on this computer, or could not be started. |
+| `not-allowed` | `open`, `sessions.start` | The call did not come from a click or key press the user just made in the page, or it came from the background page. |
+| `busy` | `sessions.start` | A session this plugin asked for is already waiting on the user. |
+| | `open` | The plugin opened a link less than a second ago. |
 
 ```js
 try {
@@ -419,7 +532,10 @@ import type {
   HelmEvents,
   HelmTheme,
   PluginManifest,
+  PluginSession,
   SecretState,
+  SessionStartRequest,
+  SessionStartResult,
   SettingValue,
   StatusItem,
   ToolCall,

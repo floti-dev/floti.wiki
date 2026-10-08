@@ -222,7 +222,14 @@ never ran. In order of likelihood:
 | A tab opened twice, or not at all | Parameters are the tab's identity: the same parameters bring the same tab forward. Invalid parameters (over 16 keys, nested objects, strings over 512 characters) fail with `invalid`. |
 | Edits do not show | The file is not in a watched folder: a page at the plugin's root is watched as a single file, and scripts in another top-level folder are not watched. Keep pages and their files together in a folder, or press **Reload**. |
 | A shortcut in your page also triggers Helm | Call `event.preventDefault()` in your `keydown` handler, and Helm will not see it. |
-| `alert`, `confirm`, `prompt`, `window.open` or a link does nothing | Plugin frames have no popups, modal dialogs or navigation off their origin. Draw your own confirmation in the page; offer a URL to copy instead of a link. |
+| `alert`, `confirm`, `prompt`, `window.open` or a link does nothing | Plugin frames have no popups, modal dialogs or navigation off their origin. Draw your own confirmation in the page. For a link, handle the click and call [`helm.open`](Plugin-Bridge-API#open), which opens an `https` address in Helm's Browser tab. |
+| `helm.open` or `helm.sessions.start` rejects with `not-allowed` | It was not called from a click or key press the user just made in a panel or a tab: from a timer, on page load, or from the background page. Call it from the handler itself. |
+| `helm.open` rejects with `busy` | The plugin opened a link less than a second ago, usually a double click. |
+| `helm.sessions.start` rejects with `busy` | A session the plugin asked for is still on screen waiting for the user. |
+| `helm.sessions.start` rejects with `invalid` | `cwd` is not an absolute path to an existing folder, or `prompt` is more than one line, over 2000 characters, holds a `"` or starts with `-`. See [Plugin sessions](Plugin-Sessions#starting-a-session). |
+| `helm.sessions` or `helm.open` is undefined | Helm is older than 2.3.0. |
+| `helm.sessions.list` does not list a session | Only sessions Helm started since it opened are listed, never `claude` run in another terminal. Ended sessions past the last 100 are dropped. |
+| Each `helm.tabs.open` opens a tab in the pane | The manifest has no `"pageStrip": true`, or Helm is older than 2.3.0. |
 | A form reloads nothing and submits nothing | Form submission is blocked. Handle `submit` and call `event.preventDefault()`. |
 | An element with `hidden` still shows | A primitive class that sets `display` outranks the browser's `hidden` rule. Add `[hidden] { display: none !important; }` to your CSS. |
 | The React hooks are empty, or "Invalid hook call" | The SDK is linked from a folder outside your project (`file:` or `npm link`), so React is being resolved next to it. Install the SDK from npm, or add `resolve: { dedupe: ['react', 'react-dom'] }` to your Vite config. See [the setup](Plugin-Styling-and-React#viteconfigts). |

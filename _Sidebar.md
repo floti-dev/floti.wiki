@@ -22,6 +22,7 @@
 - [Bridge API](Plugin-Bridge-API)
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs)
 - [Tools for sessions](Plugin-Tools-for-Sessions)
+- [Starting and seeing sessions](Plugin-Sessions)
 - [Styling and React](Plugin-Styling-and-React)
 - [Frameworks](Plugin-Frameworks)
 - [Debugging](Plugin-Debugging)

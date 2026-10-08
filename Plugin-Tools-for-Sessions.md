@@ -27,8 +27,10 @@ handlers.
 5. What the handler returns, or the message of what it throws, is the tool's
    result. The session reads it in its conversation.
 
-That is the only way a plugin and a session meet. A plugin cannot start a
-session, send one anything, or read its conversation.
+That is the only way a session reaches a plugin. A plugin cannot send a
+running session anything or read its conversation. It can ask Helm to start a
+new one, which the user agrees to first, and see which sessions are running:
+see [Plugin sessions](Plugin-Sessions).
 
 ## Declare the tools
 
@@ -135,7 +137,7 @@ helm.tools.handle('add_note', (args, { session, signal }) => {
 
 | Field | What it is |
 |---|---|
-| `session.id` | An id Helm mints when the session starts. It is the same for every call that session makes, and means nothing outside Helm: it is not Claude Code's session id, and a session started again, a resume included, gets a new one. |
+| `session.id` | An id Helm mints when the session starts. It is the same for every call that session makes, and means nothing outside Helm: it is not Claude Code's session id, and a session started again, a resume included, gets a new one. It is the same `id` [`helm.sessions.list`](Plugin-Sessions#seeing-sessions) gives the session, so a plugin can tell which session is working on what. |
 | `session.name` | The session's name, as its tab shows it. For people: put it on what a tool creates, or in a message. |
 | `session.cwd` | The folder the session is working in. A tool can use it to pick the project a call is about, such as the repository whose builds to list. |
 
@@ -293,3 +295,8 @@ The session has stopped waiting by then, so it reads nothing.
   any failed.
 - `examples/sample-plugin` in the Helm repository declares two tools,
   `list_items` and `create_item`, answered by its background page.
+
+## See also
+
+- [Plugin sessions](Plugin-Sessions): starting a session from a click, and
+  matching a tool call's `session.id` to the sessions Helm lists.
