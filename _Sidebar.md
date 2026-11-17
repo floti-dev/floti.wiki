@@ -3,12 +3,12 @@
 **Harnesses**
 
 - [What is a harness](What-Is-a-Harness)
-- [Why Helm is built around them](Why-Helm-Is-Built-Around-Harnesses)
-- [How Helm finds your projects](How-Helm-Finds-Your-Projects)
+- [Why Helm is built around them](Why-Floti-Is-Built-Around-Harnesses)
+- [How Helm finds your projects](How-Floti-Finds-Your-Projects)
 
 **Extending Helm**
 
-- [Overview](Extending-Helm)
+- [Overview](Extending-Floti)
 - [Custom themes](Custom-Themes)
 - [Harness templates](Harness-Templates)
 - [Overlays and composed skills](Overlays-and-Composed-Skills)
@@ -17,6 +17,7 @@
 
 - [Overview](Plugins-Overview)
 - [Quick start](Plugin-Quick-Start)
+- [API versions](Plugin-API-Versions)
 - [Manifest reference](Plugin-Manifest-Reference)
 - [Surfaces](Plugin-Surfaces)
 - [Bridge API](Plugin-Bridge-API)

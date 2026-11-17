@@ -122,4 +122,4 @@ Helm works around Claude Code, never inside it.
   there.
 - **It does not take over your workspace.** Scanning only reads. Helm writes
   into your folders only when you ask it to, as listed in
-  [How Helm finds your projects](How-Helm-Finds-Your-Projects#what-helm-never-writes-to-your-projects).
+  [How Helm finds your projects](How-Floti-Finds-Your-Projects#what-helm-never-writes-to-your-projects).

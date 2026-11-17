@@ -17,7 +17,7 @@ session, so every launch is a choice:
 | One repository | That repository's skills, agents and instructions | Access to the others, and the harness's tooling |
 
 Nothing warns you about the second column. The skills are simply not there.
-[Why Helm is built around harnesses](Why-Helm-Is-Built-Around-Harnesses) has
+[Why Helm is built around harnesses](Why-Floti-Is-Built-Around-Harnesses) has
 the longer version of this argument. Overlays are the answer: start at the
 harness root and compose the repositories you need.
 

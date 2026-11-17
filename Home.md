@@ -25,13 +25,13 @@ around harnesses so that you do not have to choose. It launches a session from
 the root you pick and composes the other projects' configuration into it.
 
 - [What is a harness](What-Is-a-Harness)
-- [Why Helm is built around harnesses](Why-Helm-Is-Built-Around-Harnesses)
-- [How Helm finds your projects](How-Helm-Finds-Your-Projects) - harnesses,
+- [Why Helm is built around harnesses](Why-Floti-Is-Built-Around-Harnesses)
+- [How Helm finds your projects](How-Floti-Finds-Your-Projects) - harnesses,
   repositories and plain folders, and how each is tracked
 
 ## Extending Helm
 
-[Extending Helm](Extending-Helm) is the starting point. There are four ways in:
+[Extending Helm](Extending-Floti) is the starting point. There are four ways in:
 
 | You want to | Use |
 |---|---|

@@ -1257,4 +1257,4 @@ If something does not appear where you expect it, see [Debugging](Plugin-Debuggi
 - [Bridge API](Plugin-Bridge-API): every `helm.*` call and event.
 - [Surfaces](Plugin-Surfaces): rail, panels, tabs, the background page, commands, the status bar and badges.
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs): `helm.fetch`, stored secrets, `helm.exec` and services.
-- [Plugins overview](Plugins-Overview) and [Extending Helm](Extending-Helm): what else a plugin can be.
+- [Plugins overview](Plugins-Overview) and [Extending Helm](Extending-Floti): what else a plugin can be.

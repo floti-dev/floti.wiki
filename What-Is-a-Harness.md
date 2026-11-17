@@ -52,7 +52,7 @@ work in.
   still makes a harness; Helm falls back to its defaults.
 - The harness has to be one of the folders Helm scans, or sit directly inside
   one. A harness deeper than that is not found. See
-  [How Helm finds your projects](How-Helm-Finds-Your-Projects).
+  [How Helm finds your projects](How-Floti-Finds-Your-Projects).
 
 Helm reads four keys, all optional:
 
@@ -125,7 +125,7 @@ repositories, Helm can:
   next one from it
 
 The root-versus-repository choice is the reason the harness matters to Helm at
-all. [Why Helm is built around harnesses](Why-Helm-Is-Built-Around-Harnesses)
+all. [Why Helm is built around harnesses](Why-Floti-Is-Built-Around-Harnesses)
 makes that argument, and
 [Overlays and composed skills](Overlays-and-Composed-Skills) shows how Helm
 gives a session started at the root the skills of the repositories inside it.
@@ -139,4 +139,4 @@ itself a row, so there is nowhere in the tree to start a session above them.
 
 To make a folder you already have into a harness, use **Turn a folder into a
 harness**. Nothing is moved or renamed; see
-[Creating a harness](How-Helm-Finds-Your-Projects#creating-a-harness).
+[Creating a harness](How-Floti-Finds-Your-Projects#creating-a-harness).
