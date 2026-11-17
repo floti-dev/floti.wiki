@@ -3,9 +3,6 @@
 A desktop app for Windows, macOS and Linux that runs **on top of** Claude Code,
 built around workspaces.
 
-Floti was called Helm, and workspaces were called harnesses, until version
-3.0.0-preview.1, so a link to Helm's wiki brings you to this one.
-
 Floti runs the real `claude` CLI in an embedded terminal, exactly as your own
 terminal would, and adds what the CLI does not have around it: it knows your
 projects, which of them are workspaces, and what each one would bring to a
@@ -24,10 +21,9 @@ a workspace and you can reach every repository but lose each repository's own
 skills. Start in one repository and you get its skills but nothing else.
 
 A **workspace** is the folder you keep for an agent's work: one root folder
-with its own Claude Code setup and the repositories it works across. Floti is
-built around workspaces so that you do not have to choose. It launches a
-session from the root you pick and composes the other projects' configuration
-into it.
+with its own Claude Code setup and the repositories it works across. Floti
+launches a session from the root you pick and composes the other projects'
+configuration into it.
 
 - [What is a workspace](What-Is-a-Workspace)
 - [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
@@ -47,15 +43,12 @@ into it.
 
 **Writing a plugin**
 
-Plugins are written against plugin API version 2, and every plugin page here
-describes it. [API versions](Plugin-API-Versions) says what version 1 plugins
-do differently and how to move one to version 2.
+Plugins are written against plugin API version 2.
 
 - [Plugins overview](Plugins-Overview) - what a plugin is, and what it may and
   may not do
 - [Quick start](Plugin-Quick-Start) - from an empty folder to a panel in Floti
-- [API versions](Plugin-API-Versions) - versions 1 and 2, and moving a plugin
-  to version 2
+- [API versions](Plugin-API-Versions) - what a plugin's `apiVersion` decides
 - [Manifest reference](Plugin-Manifest-Reference) - every field of
   `helm-plugin.json`
 - [Surfaces](Plugin-Surfaces) - rail and panels, tabs and pages in one tab,

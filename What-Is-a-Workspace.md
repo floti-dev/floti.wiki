@@ -4,8 +4,8 @@ A workspace is a folder that sits above several repositories and holds the
 Claude Code configuration for working across them. You start sessions at its
 root, and the repositories live inside it, usually under `repos/`.
 
-To Floti, a workspace is **any folder with a file named `workspace.yaml` or
-`harness.yaml` in it**. That is the whole test.
+To Floti, a workspace is **any folder with a file named `workspace.yaml` in
+it**. That is the whole test.
 
 ## A typical layout
 
@@ -46,9 +46,8 @@ work in.
 
 ## How Floti recognises one
 
-- The folder contains a **file** named `workspace.yaml` or `harness.yaml`.
-  `workspace.yml` and `harness.yml` do not count. A folder with both is read
-  from `workspace.yaml`, and Floti renames or rewrites neither.
+- The folder contains a **file** named `workspace.yaml`. `workspace.yml` does
+  not count.
 - The contents are optional. An empty file, or one that is not valid YAML,
   still makes a workspace; Floti falls back to its defaults.
 - The workspace has to be one of the folders Floti scans, or sit directly
@@ -67,17 +66,15 @@ repos: "repos"       # where the repositories are
 | Key | What Floti does with it |
 |---|---|
 | `name` | The workspace's heading in the sidebar. Without it, the folder name. |
-| `template` | Shown on the workspace's heading and on its project page. It is a record of where the folder came from, and a folder turned into a workspace says `minimal`. Nothing reads it back to decide anything, and Floti never re-applies a template. |
-| `version` | Read and otherwise unused. It is the format of the manifest, not a version of Floti or of your workspace. |
+| `template` | Shown on the workspace's heading and on its project page, as a record of where the folder came from. A folder turned into a workspace says `minimal`. Nothing reads it back to decide anything, and Floti never re-applies a template. |
+| `version` | The manifest's format. Read and otherwise unused. |
 | `repos` | The folder, relative to the workspace, whose subfolders are its repositories. Defaults to `repos`. `.` means the workspace's own top-level folders. |
 
 A value that is not a plain string is ignored. When Floti creates a workspace
 it also writes a `created:` timestamp, which it never reads back.
 
-`repos:` has two limits. An absolute path, and a path that climbs out of the
-workspace with `..`, are both ignored in favour of `repos/`. A manifest is a
-file that can travel with someone else's workspace, and one line of YAML should
-not be able to point Floti's scan at the whole disk.
+An absolute `repos:` path, or one that climbs out of the workspace with `..`,
+is ignored in favour of `repos/`.
 
 ### Which folders count as its repositories
 
@@ -88,9 +85,6 @@ except:
 - `node_modules`, `dist`, `build`, `out`, `.next`, `.turbo`, `.venv` and
   `__pycache__`
 - links: a symlink or junction in the repos folder is not listed
-
-So a repository that happens to be called `build` or `out` is not listed, and
-neither is one you linked into `repos/` rather than cloned there.
 
 Floti looks one level into the repos folder and no further. A workspace inside
 another workspace's `repos/` is listed as one of the outer workspace's
@@ -107,15 +101,12 @@ root can read, search and change every repository under it. A session started
 inside one repository is scoped to that repository unless you grant it more.
 
 **A home for configuration that belongs to no single repository.** Your
-workflow skills, your hooks, the instructions about how you like to work: in a
-workspace these live at the root and apply to everything you start there. In a
-lone repository they either go into the repository, where they do not belong,
-or into your user-level `~/.claude`, where they apply to every project on the
-machine.
+workflow skills, your hooks, the instructions about how you like to work live
+at the workspace root and apply to everything you start there, and to nothing
+else on the machine.
 
 **A place for the rest of the work.** Notes, scripts, context about how the
-repositories fit together. Things you want beside the code and not committed
-into it.
+repositories fit together, kept beside the code and not committed into it.
 
 **A shape Floti can use.** Because a workspace names its root and its
 repositories, Floti can:
@@ -124,12 +115,11 @@ repositories, Floti can:
   workspace's own row first
 - show which workspace a profile's root sits in, and mark workspace roots in
   the list of projects a profile can compose
-- save the workspace's layout as a [template](Workspace-Templates) and create the
-  next one from it
+- save the workspace's layout as a [template](Workspace-Templates) and create
+  the next one from it
 
-The root-versus-repository choice is the reason the workspace matters to Floti
-at all. [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
-makes that argument, and
+[Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
+has the argument, and
 [Overlays and composed skills](Overlays-and-Composed-Skills) shows how Floti
 gives a session started at the root the skills of the repositories inside it.
 

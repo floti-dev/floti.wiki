@@ -6,12 +6,9 @@ repaints again, with no restart.
 
 A theme sets the twenty-seven colours Floti's chrome is drawn with, and nothing
 else: nineteen for grounds, edges, text, the accent and status, and eight
-[palette hues](#the-palette). Two things are deliberately left out:
-
-- **The terminal.** Session tabs keep fixed colours, so Claude Code looks the
-  same under every theme. A theme that could move them could break the TUI.
-- **Shape.** Space between panes, corner radius and density are their own
-  settings in Appearance, so they survive a change of theme.
+[palette hues](#the-palette). It does not set the terminal's colours, which
+stay fixed, or space between panes, corner radius and density, which are their
+own settings in Appearance.
 
 ## Where theme files live
 
@@ -24,14 +21,13 @@ Settings > Appearance prints the exact path under **Your own themes**, and
 **Open folder** opens it.
 
 Floti creates the folder, with a short `README.md`, when it starts and finds no
-folder there. It writes the README only into a folder it creates, so delete it
-or edit it as you like. If you delete the whole folder while Floti is running,
-**Open folder** creates it again.
+folder there. Edit or delete the README as you like. If you delete the whole
+folder while Floti is running, **Open folder** creates it again.
 
 Floti reads every `.json` file directly in that folder:
 
 - Subfolders, shortcuts, symlinks and junctions are ignored. Only regular files
-  are read, so you can keep the folder in git.
+  are read.
 - A file larger than 64 KB is refused as "not a palette".
 - A UTF-8 byte-order mark is fine.
 - Files are listed in name order.
@@ -53,10 +49,9 @@ There are two ways to begin:
    theme into the themes folder as `<id>-copy.json` (or `<id>-copy-2.json`,
    and so on, if that is taken), names it "_Name_ copy" (or "_Name_ copy 2"),
    and shows the file in Explorer, Finder or your file manager. Every one of
-   the twenty-seven colours is spelled out, so you can read it top to bottom
-   and change any line. The copy has the theme's own accent, not one you
-   picked in the [Accent](#accent) row. It is not selected for you: edit it,
-   save it, then click its card.
+   the twenty-seven colours is spelled out. The copy has the theme's own
+   accent, not one you picked in the [Accent](#accent) row. It is not selected
+   for you: edit it, save it, then click its card.
 2. **Extend.** Write a short file that names a built-in in `extends` and lists
    only the colours you change. Everything you leave out comes from the
    built-in.
@@ -87,7 +82,7 @@ A theme file is a JSON object with these keys:
 | `extends` | No | `"nocturne"`, `"graphite"` or `"daylight"`. Missing colours come from this built-in, and so does `kind` if you leave it out. Only a built-in can be extended, never another user theme |
 | `name` | No | What the theme's card says. 1 to 48 characters. Without it, the card shows the id |
 | `colors` | No | An object of [token names](#every-token) to colour values |
-| `$schema` | No | Accepted and ignored, so an editor's schema line does not raise a problem |
+| `$schema` | No | Accepted and ignored |
 
 Any other key is ignored and listed as a problem in Settings.
 
@@ -100,7 +95,7 @@ is what Settings stores, so:
 
 - **Renaming a file changes its id.** If that theme was selected, Floti shows
   the built-in of the same kind until you pick the renamed one again. Rename it
-  back and it returns, because the setting keeps the old id.
+  back and it returns.
 - **Two files with the same id**, such as `My Theme.json` and `my-theme.json`:
   the first in name order loads, and the other is reported.
 - **A file named after a built-in**, such as `nocturne.json`, is refused. Rename
@@ -117,13 +112,11 @@ Each value is a string in one of these forms:
 | `rgb()` or `rgba()`, comma-separated | `rgb(51, 255, 170)`, `rgba(51, 255, 170, 0.5)` |
 
 Channels run 0 to 255. Colour names such as `red`, `hsl()` and every other CSS
-colour function are refused on purpose.
+colour function are refused.
 
 **Only four tokens may be translucent:** `border`, `border-strong`,
 `accent-soft` and `accent-soft-hover`. Every ground, text and palette colour
-must be opaque. On Windows, `bg` and `fg-muted` are also the colours the
-title-bar buttons are painted with, and Windows takes no alpha there; a
-translucent panel would show whatever is behind it.
+must be opaque.
 
 ## Every token
 
@@ -167,8 +160,7 @@ modals, and how strong the tint behind a palette tag is.
 
 The eight `hue-` colours tell apart things of one kind that have no order and
 no status: projects, tags, the series of a chart. A plugin's project colour is
-one of them, and so is a note's tag. They never mean status or selection; that
-is what `success`, `warn`, `danger` and the accent are for.
+one of them, and so is a note's tag. They never mean status or selection.
 
 Each hue is drawn as text, often over a tint of itself (14% of the hue on a
 dark theme, 10% on a light one), so keep each one readable on your panels.
@@ -186,9 +178,6 @@ floors, which are a good target for your own:
 | `fg-subtle` on `surface` | 4.5:1 for a light theme, 3.5:1 for a dark one |
 | `accent` on `surface` | 3:1 |
 | Each `hue-` colour on `surface`, on `surface-raised` and on its own tag tint | 4.5:1 |
-
-The built-ins also keep every two hues far enough apart to tell from each
-other.
 
 ## A complete example
 
@@ -234,7 +223,7 @@ its name and kind. A ring marks the theme on screen.
 
 ### Dark and light slots
 
-Floti does not store one theme. It stores two **slots** and a switch:
+Floti stores two **slots** and a switch:
 
 - the **dark slot** names a dark theme (Nocturne unless you change it),
 - the **light slot** names a light theme (Daylight unless you change it),
@@ -258,8 +247,7 @@ Turning Follow Windows off keeps whatever is showing at that moment.
 The **Accent** row in Appearance overrides the theme's accent with one of five
 hues, or leaves the theme's own. A chosen accent is fitted to each theme: Floti
 finds the shade of that hue that holds 3:1 as a mark and 4.5:1 as text on the
-theme's panels, so the same swatch is a different value on a dark theme and a
-light one.
+theme's panels.
 
 The accent setting applies to every theme, yours included. If the accent in
 your file does not show up, set Accent back to the theme's own (the first
@@ -269,17 +257,15 @@ swatch).
 
 Floti watches the themes folder while it runs. When a file in it changes, Floti
 waits a moment for the save to finish, re-reads every theme file, updates the
-cards, and repaints the window if the theme on screen changed. There is
-nothing to reload by hand.
+cards, and repaints the window if the theme on screen changed.
 
 ## When a file is wrong
 
 There are two grades of wrong, and both are reported in Settings > Appearance,
 in a list under the theme cards that names each file and says what is wrong.
 
-**A wrong value** falls back on its own, and the theme still loads. That lets
-you edit a theme with it on screen without the window reverting over one typo.
-These are reported as problems:
+**A wrong value** falls back on its own, and the theme still loads. These are
+reported as problems:
 
 | In the file | What happens |
 |---|---|
@@ -305,11 +291,10 @@ These are reported as problems:
 | The file is over 64 KB | `larger than 64 KB - not a palette` |
 | The file could not be opened | `could not be read: ...` |
 
-If a slot names a theme that is no longer there, because the file was deleted,
-renamed or broken, Floti shows the built-in of the same kind instead: Nocturne
-for the dark slot, Daylight for the light slot. It never switches you from dark
-to light. The setting keeps the missing theme's id, so fixing the file brings
-it back.
+If a slot names a theme whose file is deleted, renamed or broken, Floti shows
+the built-in of the same kind: Nocturne for the dark slot, Daylight for the
+light slot. The setting keeps the missing
+theme's id, so fixing the file brings it back.
 
 ## Plugin pages follow the theme
 

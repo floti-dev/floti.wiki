@@ -2,13 +2,12 @@
 
 A template is a folder. When you create a workspace from it, Floti copies the
 folder into the new workspace and fills in four placeholders in the files whose
-names end in `.tpl`. That is the whole mechanism.
+names end in `.tpl`.
 
 Floti's built-in scaffold, **Minimal**, writes a `workspace.yaml`, an empty
-`repos/` and an empty `.claude/`, and nothing else. A starter layout is one
-person's way of working, so Floti does not ship one. A template is where yours
-goes: a `CLAUDE.md`, skills, settings, a notes folder, whatever your workspaces
-should start with. If you are new to workspaces, read
+`repos/` and an empty `.claude/`, and nothing else. A template is where your
+own starting layout goes: a `CLAUDE.md`, skills, settings, a notes folder,
+whatever your workspaces should start with. If you are new to workspaces, read
 [What is a workspace](What-Is-a-Workspace) first.
 
 ## Where templates live
@@ -23,20 +22,15 @@ id. Settings > Workspace > **Workspace templates** shows the path (click it to
 open it in Explorer), and so does the New workspace dialog, under the template
 list.
 
-The installed build keeps templates in `.config` rather than with Floti's other
-data because they are files you write by hand and may well keep in git. The
-portable build keeps them beside the exe, so they travel with it.
-
-Templates belong to a host. When you create a workspace on another computer's
-host, the dialog offers the templates in that host's templates folder.
+A workspace created on another computer's host is made from the templates in
+that host's templates folder.
 
 ### Keeping templates in git
 
 Floti offers every folder in the templates folder as a template, dot-folders
-included, so a `.git` folder created by `git init` inside it shows up in the
-picker as a template called `.git`. Make the repository one level up instead:
-`~/.config/floti` holds `templates`, [`themes`](Custom-Themes) and Floti's
-`agents` folder, so the repository tracks all three.
+included, so a `.git` folder inside it shows up in the picker as a template
+called `.git`. Make the repository one level up instead: `~/.config/floti`
+holds `templates`, [`themes`](Custom-Themes) and Floti's `agents` folder.
 
 ## The shipped README and example
 
@@ -54,12 +48,8 @@ templates/
 ```
 
 This happens **only when the folder is absent**, and nothing in it is ever
-overwritten. Floti keeps no record of what it wrote, so it cannot tell an
-edited file from an untouched one, and an improved example overwriting your
-edited copy is the one failure this must not have. The consequence is that a
-newer shipped example never reaches a folder that already exists. To get the
-originals back, delete the whole templates folder; the host writes them again
-the next time it starts.
+overwritten. To get the originals back, delete the whole templates folder; the
+host writes them again the next time it starts.
 
 ## The format
 
@@ -94,9 +84,8 @@ order: 20
 | `order` | A whole number. The picker sorts by it, lowest first; templates without one come after every template with one, sorted by label. A value that is not a whole number, such as `1.5` or `"20"`, counts as no order |
 
 A `template.yaml` that is not valid YAML, or is not a set of keys, skips **that
-one template**. The rest of the picker keeps working, and a sentence under the
-list says which template was skipped and why. `template.yaml` itself is never
-copied into a workspace.
+one template**, and a sentence under the picker says which and why.
+`template.yaml` itself is never copied into a workspace.
 
 ### The rules for everything else
 
@@ -112,33 +101,27 @@ copied into a workspace.
 | `{{PATH}}` | The new workspace's absolute folder, with forward slashes | `C:/Users/you/work/acme` |
 
 There are no other placeholders, and no conditionals or loops. A `{{...}}`
-Floti does not recognise is left exactly as written, so a typo shows up as a
-typo. Use `{{PATH}}` wherever a file has to name something inside the new
-workspace, such as a hook command or a status line in `settings.json.tpl`, or
-a server in `.mcp.json.tpl`. Forward slashes keep the value valid in JSON,
-where a Windows backslash would be an escape character.
+Floti does not recognise is left exactly as written. Use `{{PATH}}` wherever a
+file has to name something inside the new workspace, such as a hook command or
+a status line in `settings.json.tpl`, or a server in `.mcp.json.tpl`.
 
 A `.tpl` file is read and written as UTF-8 text. Do not add `.tpl` to an image
 or any other binary file: one that is not valid UTF-8 is not written, and is
 reported as `could not be written: stream did not contain valid UTF-8`.
 
 **Every other file is copied byte for byte.** A GitHub Actions workflow full of
-`${{ ... }}` arrives exactly as you wrote it. That is why substitution is
-opt-in: replacing placeholders in every file would silently corrupt any
-template that legitimately contains braces.
+`${{ ... }}` arrives exactly as you wrote it.
 
 **`dot-claude/` is written as `.claude/`.** A literal `.claude/` folder works
-too. The alias exists because some tools drop dot-folders when a folder is
-packaged, zipped or copied. It applies to any folder named `dot-claude` at any
-depth.
+too. This applies to any folder named `dot-claude` at any depth.
 
-**An empty folder needs a `.gitkeep`.** Floti creates folders as the parents of
-the files it writes, so a folder with nothing in it would never arrive. Put an
-empty `.gitkeep` in it. The `.gitkeep` itself is not copied.
+**An empty folder needs a `.gitkeep`.** A folder with no file in it is not
+created, so put an empty `.gitkeep` in it. The `.gitkeep` itself is not
+copied.
 
 **Two files may not land on the same name.** `notes.md` and `notes.md.tpl` in
 one template would both become `notes.md`. The first is written and the second
-is reported, rather than one silently winning.
+is reported.
 
 ### What is refused
 
@@ -146,21 +129,19 @@ Each of these is skipped with a sentence saying so, and the rest of the
 template is still written:
 
 - **Links.** A junction or symlink anywhere in a template is not written and
-  never followed. A template is something that travels - mailed, cloned,
-  unzipped - and a link inside one could point anywhere on the next machine.
+  never followed.
 - **Paths that leave the workspace.** Anything absolute, or anything that
   climbs out with `..`.
-- **A manifest**: `workspace.yaml` or `harness.yaml` at the root, as a file or
-  with `.tpl` on the end. Floti writes `workspace.yaml` itself, because its
-  `template:` line records which template the workspace came from.
+- **A manifest**: `workspace.yaml` at the root, as a file or as
+  `workspace.yaml.tpl`. Floti writes `workspace.yaml` itself.
 - **Anything that is neither a file nor a folder.**
 
 ### Minimal
 
 The first row of the picker is built in. It is not a folder, it cannot be
-edited or deleted, and nothing in the templates folder can change or break it:
-it is the row that always works. A folder named `minimal` in the templates
-folder is not offered, and the picker says why.
+edited or deleted, and nothing in the templates folder can change or break it.
+A folder named `minimal` in the templates folder is not offered, and the picker
+says why.
 
 ## Creating a workspace from a template
 
@@ -175,15 +156,14 @@ workspace** on the welcome screen.
 3. Pick a **Template**. Minimal is first, then yours, by `order` and then by
    label. Any template that could not be read is named under the list.
 4. Read **What gets written**. It lists every file and folder that will land,
-   computed by the same code that does the writing, followed by any entry that
-   will be refused and why.
+   followed by any entry that will be refused and why.
 5. Press **Create workspace**.
 
-Floti checks the name and refuses, with nothing written, if the name is not a
-usable Windows folder name (on every computer, so the workspace can travel),
-if the folder to create it inside is not a folder, if the template is gone, or
-if the target folder already exists. Otherwise it creates the folder, writes
-the template's files in alphabetical order, and writes `workspace.yaml` last:
+Floti refuses, with nothing written, if the name is not a usable Windows
+folder name (on macOS and Linux too), if the folder to create it inside is not
+a folder, if the template is gone, or if the target folder already exists.
+Otherwise it creates the folder, writes the template's files in alphabetical
+order, and writes `workspace.yaml` last:
 
 ```yaml
 name: "acme"
@@ -192,49 +172,42 @@ version: "1"
 created: "2025-01-31T09:30:00.000Z"
 ```
 
-`version` is the manifest format, not Floti's version. The new workspace's
-folder is added to the folders Floti scans, unless a folder it already scans
-covers it.
+`version` is the manifest format. The new workspace's folder is added to the
+folders Floti scans, unless a folder it already scans covers it.
 
 **A partly written workspace is reported, not rolled back.** If some files
 could not be written, or the template had entries that were refused, the
 workspace still exists, and the dialog stays open with "_path_ was created, but
-not everything in the template could be written:" followed by each one. You
-can look at the folder and finish it or delete it. A rollback would be more
-deletes that could fail in turn.
+not everything in the template could be written:" followed by each one. Finish
+the folder or delete it.
 
-**Nothing is re-applied, ever.** A template makes a workspace, and from then on
-the workspace is yours and your agents' to change. Floti keeps no history of it
-and has no "update from template". The `template:` line in `workspace.yaml` is
-a record of where it came from, nothing more.
+**Nothing is re-applied.** Floti has no "update from template", and the
+`template:` line in `workspace.yaml` only records where the workspace came
+from.
 
 ### A folder you already have
 
 **A folder I already have** turns an existing folder into a workspace without a
 template, named after the folder. Floti writes a `workspace.yaml` with
 `template: "minimal"`, plus `repos: "."` when the folder has no `repos/`
-subfolder so the repositories already in it stay visible, and creates
-`.claude/` if it is missing. Nothing else in the folder is touched. A folder
-that already has a `workspace.yaml` or a `harness.yaml` is refused.
+subfolder, and creates `.claude/` if it is missing. Nothing else in the folder
+is touched. A folder that already has a `workspace.yaml` is refused.
 
 ## Managing templates
 
 Open the manager from **Settings > Workspace > Workspace templates > Manage
 templates**, or **Manage templates...** in the New workspace dialog.
 
-There is no file editor in Floti for templates. A template is a plain folder,
-and the editor you already use is better than a pane in a dialog. **Show in
-Explorer** is how you edit one. What the manager does is what a file manager
-cannot:
+Floti has no file editor for templates: edit their files in your own editor,
+starting from **Show in Explorer**. The manager does the rest:
 
 - **New** creates a template folder with only a `template.yaml` in it. Its label
   starts as the folder name.
 - **Import folder...** makes a template from any folder; see
   [Saving a folder as a template](#saving-a-folder-as-a-template).
 - **Folder name, Label and Description** edit the template's id and its
-  `template.yaml` as a form, so a misspelled key cannot quietly drop a template
-  out of the picker. Renaming a template does not change workspaces already
-  made from it; their `template:` line keeps the old name.
+  `template.yaml` as a form. Renaming a template does not change workspaces
+  already made from it; their `template:` line keeps the old name.
 - **Save** rewrites `template.yaml` with the label and the description only. An
   `order:` line, or anything else you wrote in that file, is dropped, so add
   it back in your editor afterwards. Templates created with **New** or saved
@@ -251,9 +224,8 @@ cannot:
   and every folder a saved profile starts in or composes. A skill copies as its
   whole folder. Anything from inside a `.claude` folder lands under `.claude/`
   in the template, and a project's `CLAUDE.md` or `.mcp.json` lands at its
-  root. The copies are plain files with no link back to where they came from.
-  A file already in the template is replaced, and the manager says which ones
-  were.
+  root. The copies are plain files. A file already in the template is
+  replaced, and the manager says which ones were.
 - **Delete** removes a template and everything in it, after asking. There is
   no undo.
 
@@ -266,45 +238,40 @@ From a workspace's own page, **Save as template** freezes that workspace into a
 new template. Only a workspace has the button. **Import folder...** in the
 manager does the same for any folder, such as one somebody sent you.
 
-**Nothing is copied until it is shown.** The dialog lists every top-level entry
-in the folder with the number of files and the size that would be copied, and
-the total moves as you tick and untick.
+The dialog lists every top-level entry in the folder with the number of files
+and the size that would be copied, and the total moves as you tick and untick.
 
 | Entry | State |
 |---|---|
-| `.git`, `node_modules` | Listed and **refused**. Deeper ones are left out too, and named after the copy. A `.git` in a template would put one workspace's history into every workspace made from it |
-| `workspace.yaml`, `harness.yaml`, `template.yaml` | Listed and refused. Floti writes `workspace.yaml` and `template.yaml` |
+| `.git`, `node_modules` | Listed and **refused**. Deeper ones are left out too, and named after the copy |
+| `workspace.yaml`, `template.yaml` | Listed and refused. Floti writes both |
 | Links | Listed and refused. Never copied, never followed |
 | `repos/` | **Unticked**, but you may tick it. Ticking it copies whatever is in it |
 | Everything else | Ticked. Untick anything that belongs to this workspace rather than to the layout |
 
-Floti cannot tell a journal from a scaffold, so it asks rather than guesses.
 Counting stops at 50,000 files in one entry, and the dialog then shows
 "50,000+" for it and "more than" in the total.
 
 Name the template, give it a label and a description, and press **Create
-template**. Floti copies the ticked entries, then writes `template.yaml` last,
-so a copy that fails part way leaves a folder rather than a broken row in the
-picker. A `dot-claude/` folder is copied as it is; it becomes `.claude/` only
-when a workspace is made from the template.
+template**. Floti copies the ticked entries, then writes `template.yaml` last.
+A `dot-claude/` folder is copied as it is; it becomes `.claude/` only when a
+workspace is made from the template.
 
 **Add `.gitkeep` to empty folders afterwards.** An empty folder in the source
 is copied as an empty folder, but a workspace made from the template only gets
-folders that contain a file. Put a `.gitkeep` in each empty folder you want new
-workspaces to have.
+folders that contain a file.
 
 ## Junctions and links
 
-Templates are walked by code that unlinks a link (a junction on Windows, a
-symlink on macOS and Linux) and never walks into one, because a walk that
-followed a junction while deleting could empty the repository behind it.
+Floti never walks into a link in a template (a junction on Windows, a symlink
+on macOS and Linux):
 
 | When | What happens to a link |
 |---|---|
 | Listing templates | A template folder that is itself a link is not offered |
 | Creating a workspace | A link inside a template is not written and not followed |
 | Saving a folder as a template | Links are listed, refused, and not followed |
-| Deleting a template | A link is removed as a link and never walked into, so nothing behind it is touched |
+| Deleting a template | A link is removed as a link, so nothing behind it is touched |
 | Copying in from a .claude tree | Files are copied as plain files. A source that is itself a link is refused |
 
 ## A complete example
@@ -395,6 +362,6 @@ C:\Users\you\work\acme\
   repos\
 ```
 
-with `{{PATH}}` in `settings.json` filled in as `C:/Users/you/work/acme`, so
-the file is still valid JSON, and `statusline.mjs` printing `acme`. The status
-line command assumes Node is on your `PATH`.
+with `{{PATH}}` in `settings.json` filled in as `C:/Users/you/work/acme` and
+`statusline.mjs` printing `acme`. The status line command needs Node on your
+`PATH`.

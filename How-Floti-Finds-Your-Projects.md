@@ -9,13 +9,13 @@ scanning never writes anything.
 
 | Kind | What it is | Where it appears |
 |---|---|---|
-| **Workspace** | A folder with a `workspace.yaml` or a `harness.yaml` in it. See [What is a workspace](What-Is-a-Workspace). | The heading of its own group, and the first row in that group |
+| **Workspace** | A folder with a `workspace.yaml` in it. See [What is a workspace](What-Is-a-Workspace). | The heading of its own group, and the first row in that group |
 | **Repo** | A subfolder of a workspace's repos folder | Under its workspace |
 | **Folder** | Anything found outside a workspace: a repository or folder inside a scanned folder, or the scanned folder itself | Under **Folders**, after the workspace groups |
 
-The kind says where a project sits, not whether it uses git. A git repository
-outside any workspace is a Folder, and a folder inside `repos/` with no git in
-it is a Repo. Git details show for any of them that is a repository.
+A git repository outside any workspace is a Folder, and a folder inside
+`repos/` with no git in it is a Repo. Git details show for any project that is
+a repository.
 
 ## Scanned folders
 
@@ -27,8 +27,6 @@ workspace**. Floti has no default location. It may list suggestions under
 - if Floti's host was started from inside a workspace, the folder that holds
   that workspace
 - `C:\Users\you\.harness`, if that folder exists
-
-Often the list is empty, which is fine.
 
 **Later**, add a folder with the sidebar's **Add a folder to scan** button or
 **Settings → Workspace → Add a folder**. The picker accepts several folders at
@@ -62,25 +60,17 @@ first one that fits:
 | `C:\code`, holding the repositories `api` and `web` and a `scratch` folder | Three Folders: `api`, `scratch`, `web` |
 | `C:\code\api`, one repository | One Folder: `api` |
 
-The markers in rule 3 are those three and no others, because they are what
-Floti has something to say about: git state, a `.claude` folder, an
-instructions file. A longer list of `package.json`, `pyproject.toml` and
-whatever comes next would be wrong for every ecosystem not on it.
-
-Two consequences are worth knowing before they surprise you:
-
 - **One workspace changes how a folder is read.** If a scanned folder holds
-  even one workspace, rule 2 applies and only workspaces are listed from it.
-  Creating a workspace inside a folder of plain repositories makes those
-  repositories drop out of the sidebar. The New workspace dialog offers your
-  first scanned folder as the place to create one, so check where it is going.
-  To keep the repositories listed, create the workspace elsewhere or move them
-  into its `repos/` folder.
-- **A repository with marked subfolders is read as a container.** If you add a
-  single repository and one of its top-level subfolders has its own
-  `CLAUDE.md`, `.claude` or `.git` (a monorepo with instructions per package,
-  say), rule 3 applies and Floti lists the subfolders instead of the
-  repository. Add the folder that holds the repository instead.
+  even one workspace, only workspaces are listed from it, so creating a
+  workspace inside a folder of plain repositories makes those repositories
+  drop out of the sidebar. The New workspace dialog offers your first scanned
+  folder as the place to create one. To keep the repositories listed, create
+  the workspace elsewhere or move them into its `repos/` folder.
+- **A repository with marked subfolders is read as a container.** If one of a
+  scanned repository's top-level subfolders has its own `CLAUDE.md`, `.claude`
+  or `.git` (a monorepo with instructions per package, say), Floti lists the
+  subfolders instead of the repository. Scan the folder that holds the
+  repository.
 
 ## How deep it looks
 
@@ -99,9 +89,8 @@ Two consequences are worth knowing before they surprise you:
   it points at a repository.
 
 These rules apply to the subfolders of a scanned folder and to a workspace's
-repos folder, so a repository named `build` or `out` is not listed, and
-neither is one you linked into `repos/`. A scanned folder is never skipped for
-its own name: scanning `C:\Users\you\.harness` works.
+repos folder. A scanned folder is never skipped for its own name: scanning
+`C:\Users\you\.harness` works.
 
 A scanned folder that does not exist or cannot be read is skipped, and the
 sidebar does not say so. If a folder you expect is missing, check its path in
@@ -165,8 +154,7 @@ A project leaves that copy only when Floti can prove it is gone:
   covers it.
 
 A scanned folder that cannot be read, such as one on a drive that is not
-plugged in, keeps its rows. Nothing is forgotten because a drive was
-unplugged.
+plugged in, keeps its rows.
 
 ## When Floti looks again
 
@@ -178,13 +166,9 @@ unplugged.
 | Floti's window comes back to the front | Git only, for every project |
 | Floti connects or reconnects to a host on another computer | Everything on that host |
 
-The git refresh skips a turn if the previous one is still running, and waits
-for the first scan to land.
-
-That is the whole list. Floti does not watch your disk and does not rescan on a
-timer. A repository you clone into `repos/` appears when you rescan. A skill
-you add shows in the counts after a rescan. A commit you make in a terminal
-shows the next time you switch back to Floti.
+Floti does not watch your disk or rescan on a timer. A repository you clone
+into `repos/`, or a skill you add, shows after a rescan. A commit you make in a
+terminal shows the next time you switch back to Floti.
 
 ## Pinned projects
 
@@ -198,7 +182,7 @@ sidebar.
 - A pin is the folder's path, compared without regard to case. Move or
   re-clone the folder and the pin does not follow it; pin it again.
 - A pin whose folder has gone stays, labelled **folder gone**, with only its
-  pin button. An unplugged drive is not a decision to unpin.
+  pin button.
 - Each host keeps its own pins, so a project on another computer is pinned in
   that host's section.
 - **Settings → Workspace → Pinned projects** lists This PC's pinned paths, and
@@ -245,7 +229,7 @@ moved or renamed. If the folder has no `repos/` subfolder, the manifest gets
 `repos: "."` so the folders already there stay listed, which means every
 top-level folder in it becomes a Repo row, a `notes` folder included.
 Templates do not apply here, and a folder that already has a `workspace.yaml`
-or a `harness.yaml` is refused.
+is refused.
 
 On a host on another computer there is no folder picker: you type the path
 there, and the dialog starts from that host's first suggestion.
@@ -254,9 +238,9 @@ Afterwards Floti adds the workspace to your scanned folders, unless a folder
 you already scan contains it, and rescans. Outside first run, once everything
 has been written, it also starts a session in the new workspace.
 
-Because a scanned folder only reveals workspaces at most one level down, a
-workspace created deeper than that inside a scanned folder, or inside a
-scanned workspace, does not appear. Add it with **Add a folder to scan**.
+A workspace created more than one level down inside a scanned folder, or
+inside a scanned workspace, does not appear. Add it with **Add a folder to
+scan**.
 
 ## The project page
 
@@ -276,11 +260,9 @@ Click a row to open its page. It shows:
 - **Configuration:** which of `.claude/`, `CLAUDE.md`, `settings.json`,
   `hooks/` and `.mcp.json` exist.
 - **What this project would contribute to a session:** its skill, agent and
-  command counts from `.claude/`. That is most of what composing it into a
-  session started elsewhere would add; see
-  [Overlays and composed skills](Overlays-and-Composed-Skills), which also
-  links its workflows and any `.agents/skills`. At zero, the page says there
-  is nothing to compose.
+  command counts from `.claude/`. See
+  [Overlays and composed skills](Overlays-and-Composed-Skills) for everything
+  composing it adds. At zero, the page says there is nothing to compose.
 - **Agent worktrees**, when agents have worktrees of this repository, each with
   **Remove**, which takes the checkout away with git and keeps its branch.
 - **Scanned folder**, when the project is one. See
@@ -298,10 +280,8 @@ it to resize it; the height is shared by every project.
 
 Finding and listing your projects only reads:
 
-- folder listings, `workspace.yaml` or `harness.yaml`, and the contents of
-  `.claude`
-- `git status`, run with `--no-optional-locks` so that git does not even
-  refresh its index
+- folder listings, `workspace.yaml` and the contents of `.claude`
+- `git status`, run with `--no-optional-locks`, which leaves git's index alone
 
 Everything Floti keeps about your projects, from the saved copy of the scan to
 your pins and your list of scanned folders, lives in the host's own data
