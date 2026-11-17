@@ -38,10 +38,6 @@ Next:
   `notes-board` and the name `Notes board`. Pass `--id` and `--name` to choose
   them. An id is 1-63 lower-case letters, digits and dashes, starting with a
   letter or digit, and it becomes the plugin's origin, `floti-plugin://hello`.
-- `create` writes a version 2 plugin (`"apiVersion": 2`). See
-  [API versions](Plugin-API-Versions).
-- The new plugin is checked with the validator before `create` reports
-  success.
 
 `npx @floti-dev/plugin-sdk --help` lists every command:
 
@@ -74,19 +70,13 @@ npm install
 
 The new plugin's `package.json` lists the SDK as a development dependency, and
 `npm install` puts it in `node_modules`. That gives your editor the manifest's
-schema, and the plugin its own `helm-plugin` command. Floti needs none of it:
-it runs the plugin from the folder as it is, and never watches
-`node_modules`.
+schema, and the plugin its own `helm-plugin` command. Floti needs none of it.
 
 The SDK holds the manifest validator Floti itself runs, the JSON schema for
 editors, TypeScript types for `window.floti` and for the background's
 `floti`, optional helpers for Svelte, Vue, React and other frameworks, the
-template, and the authoring guide (its README). The runtime (`window.floti`,
-the theme and the stylesheet) is not in the SDK. It comes from the Floti that
-runs the plugin.
-
-Keep the SDK current with `npm update @floti-dev/plugin-sdk`, so the
-validator matches the Floti you run.
+template, and the authoring guide (its README). Keep it current with
+`npm update @floti-dev/plugin-sdk`.
 
 ## 3. What is in the folder
 
@@ -172,8 +162,8 @@ void floti.status.set({ text: 'My plugin', tooltip: 'Open its panel' })
 
 The status text is the template's; change it to your plugin's name. The
 background has `floti`, `BroadcastChannel` and timers, and no DOM, `window` or
-`localStorage`. [API versions](Plugin-API-Versions#the-version-2-background)
-lists what it can and cannot reach.
+`localStorage`. [Plugin surfaces](Plugin-Surfaces#background-page) lists what
+it can and cannot reach.
 
 ## 4. Check it
 
@@ -186,8 +176,8 @@ Hello (hello): Floti would load it.
 ```
 
 `validate` runs the checks Floti runs when it loads a plugin: the manifest,
-then every file the manifest names. It prints every problem at once and exits
-1 when Floti would refuse the plugin:
+then every file the manifest names. It prints every problem and exits 1
+when Floti would refuse the plugin:
 
 ```
 error: rail.panel must name one of the panels - "main" is not one
@@ -228,10 +218,10 @@ later, and the panel and any open tabs show the change.
   `background/` and `icon.svg`. A file in a watched folder that a page loads,
   such as `pages/style.css`, counts too. `node_modules` is never watched.
 - **Keep pages in a folder** (`pages/`, `dist/`), not at the plugin's root. A
-  page at the root is watched as a single file, so editing the script beside
-  it would not reload anything.
-- **A burst of writes is one reload.** Floti waits until writes have stopped
-  for a moment, so a build that rewrites `dist/` reloads the plugin once.
+  page at the root is watched as a single file, and the script beside it is
+  not watched.
+- **A burst of writes is one reload.** A build that rewrites `dist/` reloads
+  the plugin once.
 - **A reload starts everything again.** Panels, tabs and the background load
   again from scratch, so anything held only in memory is gone. Tabs stay open
   with their parameters.
@@ -244,10 +234,9 @@ later, and the panel and any open tabs show the change.
   Reopen any tabs you need.
 
 If you build your pages with a bundler, run it in watch mode
-(`vite build --watch` or similar) and point the manifest at the output. Floti
-loads the built files, never your sources, and reloads when the build writes
-them. A bundled background must come out as an ES module whose imports are
-relative. [Styling and React](Plugin-Styling-and-React#a-react-and-typescript-setup)
+(`vite build --watch` or similar) and point the manifest at the output. A
+bundled background must come out as an ES module whose imports are relative.
+[Styling and React](Plugin-Styling-and-React#a-react-and-typescript-setup)
 has a complete Vite setup.
 
 ## Seeing errors
@@ -259,9 +248,9 @@ has a complete Vite setup.
 | The surface itself | A panel or tab whose page is missing says *Hello did not load*; one whose process ended says *Hello stopped*. Each has **Reload** and **Plugin settings**. |
 | The plugin's log | The last 500 lines from its programs, service and background, and Floti's notes: loads, reloads, crashes. |
 
-Errors thrown by your pages' scripts do not appear in Floti. Floti has no
-developer tools for plugin pages, so show failures on the page itself. What
-the background writes with `console` goes to the plugin's log.
+Floti has no developer tools for plugin pages, and errors their scripts throw
+do not appear in Floti, so show failures on the page itself. What the
+background writes with `console` goes to the plugin's log.
 [Debugging](Plugin-Debugging) covers what to do and the common mistakes.
 
 ## A plugin you already have
@@ -276,10 +265,6 @@ npx helm-plugin validate
 
 and point its manifest's `$schema` at
 `./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json`.
-
-A plugin written for version 1 (`"apiVersion": 1`, `window.helm`) loads as it
-is. [API versions](Plugin-API-Versions#moving-a-version-1-plugin-to-version-2)
-shows how to move it to version 2.
 
 ## Next steps
 

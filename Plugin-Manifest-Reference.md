@@ -3,7 +3,7 @@
 `helm-plugin.json` sits at the root of the plugin's folder and says everything
 the plugin is and may do. Floti checks it with the validator in
 `@floti-dev/plugin-sdk/manifest` every time it loads the plugin, and
-`helm-plugin validate` runs the same validator, so the two always agree.
+`helm-plugin validate` runs the same validator.
 
 Only `apiVersion`, `id` and `name` are required. A plugin with nothing else
 loads and does nothing.
@@ -99,7 +99,7 @@ it names exist.
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `$schema` | string | no | For your editor. Floti ignores it. |
-| `apiVersion` | number | **yes** | `2`, or `1` for a plugin written against `window.helm`. See [apiVersion](#apiversion). |
+| `apiVersion` | number | **yes** | `2`. See [apiVersion](#apiversion). |
 | `id` | string | **yes** | 1-63 lower-case letters, digits and dashes, starting with a letter or digit. |
 | `name` | string | **yes** | 1-60 characters. What Floti calls the plugin everywhere. |
 | `version` | string | no | 1-40 characters. Shown in Settings. Free text; Floti does not compare versions. |
@@ -132,12 +132,11 @@ the plugin folder.
 
 - Relative to the folder that holds `helm-plugin.json`. No leading `/` or `\`,
   no drive letter, no `..` segment.
-- `/` and `\` both work; Floti stores them as `/`. A leading `./` is fine.
-- Nothing may be under `__helm/`, where Floti serves its runtime on every
-  plugin's origin.
+- `/` and `\` both work. A leading `./` is fine.
+- Nothing may be under `__helm/`.
 - The extension is checked, ignoring case: `.html` for pages, `.js` or `.mjs`
-  for `background` (`.html` at version 1), `.svg` or `.png` for the icon,
-  `.js`, `.mjs` or `.cjs` for `service.node`.
+  for `background`, `.svg` or `.png` for the icon, `.js`, `.mjs` or `.cjs` for
+  `service.node`.
 - When the plugin loads, each file must exist and must still be inside the
   folder after junctions and links are followed. A missing page is reported as
   `panels.runs.entry: dist/panels/runs.html does not exist - has the plugin been built?`.
@@ -155,9 +154,6 @@ program fails the call that runs it.
 | Setting keys | `^[A-Za-z][A-Za-z0-9_.-]{0,63}$` | 1-64 of the same, starting with a letter |
 | Environment variable names | `^[A-Za-z_][A-Za-z0-9_]{0,127}$` | a valid variable name |
 | Tool names (keys of `agent.tools`) | `^[a-z][a-z0-9_-]{0,47}$` | 1-48 lower-case letters, digits, dashes and underscores, starting with a letter |
-
-All of them start with a letter or digit, except that a setting key and a tool
-name must start with a letter and an environment name may start with `_`.
 
 ### Limits
 
@@ -187,16 +183,11 @@ name must start with a letter and an environment name may start with `_`.
 "apiVersion": 2
 ```
 
-The version of the plugin API the plugin was written for: `2`, or `1`. Floti
-loads both side by side, and `helm-plugin create` writes `2`. The version
-decides the pages' bridge (`window.floti` or `window.helm`), their origin
-(`floti-plugin://` or `helm-plugin://`) and what [background](#background) is.
-Every other field reads the same at both. [API versions](Plugin-API-Versions)
-has the whole comparison.
+The version of the plugin API the plugin was written for. This reference and
+`helm-plugin create` use `2`; Floti also runs `1`, which
+[API versions](Plugin-API-Versions) covers.
 
-Floti checks `apiVersion` before anything else and reports it on its own,
-because a plugin written for a version Floti does not speak would fail every
-other check for reasons that are not its fault. Floti says:
+Floti checks `apiVersion` before anything else and reports it on its own:
 
 ```
 apiVersion is missing: this host runs apiVersion 1, 2 plugins
@@ -211,14 +202,12 @@ apiVersion 3 is not supported by this Floti, which supports 1 and 2
 ```
 
 The version must be a number: `"2"` in quotes is refused the same way. The
-plugin shows as **Not loaded** in Settings with that sentence. Floti never
-crashes on it.
+plugin shows as **Not loaded** in Settings with that sentence.
 
 ## id
 
-The plugin's identity: its origin is `floti-plugin://<id>`
-(`helm-plugin://<id>` at version 1), and its storage, settings, secret
-permissions and Settings page hang off it. Pick it once. Changing it later
+The plugin's identity: its origin is `floti-plugin://<id>`, and its storage,
+settings, secret permissions and Settings page hang off it. Pick it once. Changing it later
 gives the plugin a new, empty origin, and the user has to allow its secrets
 again.
 
@@ -227,9 +216,8 @@ Two loaded plugins cannot share an id. The second folder fails with
 
 ## icon
 
-An `.svg` or `.png` of 64 KB or less. Floti draws it as a CSS mask, so only
-its shape counts: the rail paints it in its own colours, muted or active. Use
-a single-colour glyph with transparent space around it, on a square canvas. A
+An `.svg` or `.png` of 64 KB or less. Floti draws it as a mask in the rail's
+own colours, so only its shape counts. Use a single-colour glyph with transparent space around it, on a square canvas. A
 24 by 24 `viewBox` with a 1.6 stroke matches Floti's own icons:
 
 ```svg
@@ -279,9 +267,8 @@ Each action:
 | `title` | Required. 1-60 characters. The tooltip and accessible name. |
 | `icon` | Required. One of `refresh`, `plus`, `search`, `list`, `settings`, `external`, `pin`, `edit`, `trash`, `link`, `eye`. |
 
-Floti shows the panel that `rail.panel` names. You can declare up to 20
-panels and they are all checked and served, but only the rail's panel has a
-place on screen. Declare one panel and point `rail` at it.
+Only the panel `rail.panel` names has a place on screen. Declare one panel and
+point `rail` at it.
 
 ## tabs
 
@@ -306,8 +293,7 @@ place on screen. Declare one panel and point `rail` at it.
 With `true`, the plugin's tabs open as pages inside one tab of its own, named
 for the plugin, with a strip of pages, the way Floti's Browser tab holds its
 pages. Without it, or with `false`, each tab is a tab of its own in the pane.
-Nothing else in the manifest changes: `tabs` still declares the pages, and
-`floti.tabs.open` still opens them. See
+`tabs` still declares the pages, and `floti.tabs.open` opens them. See
 [pages in one tab](Plugin-Surfaces#pages-in-one-tab).
 
 | Message | Cause |
@@ -326,12 +312,9 @@ plugin is turned on and runs it until the plugin is turned off, in an isolate
 of its own on the plugin's computer, whether or not any of its pages are open.
 It has `floti`, `BroadcastChannel` and timers, no DOM or browser storage, and
 imports only the plugin's own files by a relative path. See
-[background](Plugin-Surfaces#background-page), and
-[API versions](Plugin-API-Versions#the-version-2-background) for everything it
-can and cannot reach.
+[background](Plugin-Surfaces#background-page).
 
-At version 1, `background` is an `.html` page instead. The wrong kind for the
-manifest's version fails with:
+Any other kind of file fails with:
 
 ```
 background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1
@@ -375,16 +358,14 @@ Each tool:
 | `inputSchema` | Optional. The tool's arguments, as a JSON Schema whose `type` is `"object"`, 16 KB at most as JSON. Without it, the tool takes no arguments. |
 | `readOnly` | Optional. `true` for a tool that only reads and changes nothing: the sessions Floti starts call it without asking the user, and Settings marks it. Default `false`, and every other tool asks first. Mark nothing that writes. |
 
-`agent` needs `background`, because the background is the one code running
-whenever a session might call:
+`agent` needs `background`:
 
 ```
 agent.tools are answered by the plugin's background, so the manifest needs a background
 ```
 
-A session sees a tool as `mcp__floti-plugin-<id>__<name>`, and Claude takes
-tool names of 64 characters at most, so the plugin's id and the tool's name
-share that room:
+A session sees a tool as `mcp__floti-plugin-<id>__<name>`, 64 characters at
+most, so the plugin's id and the tool's name share that room:
 
 ```
 agent.tools.list_failed_runs_for_a_branch_by_author: a session sees it as mcp__floti-plugin-build-watch__list_failed_runs_for_a_branch_by_author, which is 70 characters; Claude takes at most 64. Shorten the tool's name or the plugin's id
@@ -501,8 +482,7 @@ entry is a scheme, a host and an optional port, nothing more:
   `localhost`.
 - The port must match exactly. Leave it out for 443 (`https`) or 80 (`http`).
 - No path, query, fragment or `user@`. A trailing `/` is allowed.
-- Duplicates are merged. Floti shows each origin in Settings as the user's
-  record of what the plugin can reach.
+- Duplicates are merged.
 
 Matching is exact on scheme and port. `https://api.example.com` does not allow
 `http://api.example.com` or `https://api.example.com:8443`.
@@ -581,8 +561,7 @@ Exactly one of `node` and `command`. Floti gives the process
 
 ## How validation reports problems
 
-- **Every problem at once.** The validator does not stop at the first error,
-  so you can fix them in one pass. `helm-plugin validate` prints one per line;
+- **Every problem at once.** `helm-plugin validate` prints one per line;
   Settings shows them joined with `; `.
 - **`apiVersion` first and alone**, as above.
 - **Files after fields.** Files are looked for only once the fields are valid.
@@ -607,7 +586,7 @@ Common errors:
 | `panels.runs.entry must be a .html file` | The entry is not an `.html` file. |
 | `panels.runs.entry must be a relative path that stays inside the plugin folder` | An absolute path or `..`. |
 | `panels.runs.actions[0].icon must be one of refresh, plus, search, ...` | An icon outside Floti's set. |
-| `background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1` | A background page in a version 2 manifest. See [API versions](Plugin-API-Versions). |
+| `background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1` | An `.html` page or another file as `background`. |
 | `commands[0].tab must name one of the tabs` | `tab` is not a key of `tabs`. |
 | `settings[1].default is outside min and max` | A `number` default out of range. |
 | `settings[3].default must be one of the options' values` | A `select` default that is not an option. |

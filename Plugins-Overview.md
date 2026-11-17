@@ -57,21 +57,19 @@ A plugin runs on the computer its folder is on: the host there reads the
 folder and runs its background, programs and service. Its panels and tabs can
 be drawn in a Floti window on another computer.
 
-Because the bridge and the stylesheet come from the running Floti, a plugin
-never ships a copy of either. The manifest's `apiVersion` says which bridge
-the plugin was written for. Every page on this wiki is written for version 2.
-Version 1 plugins load beside version 2 ones, with `window.helm` on
-`helm-plugin://<id>/` and a background page; [API versions](Plugin-API-Versions)
-covers the differences and how to move a plugin to version 2.
+The bridge and the stylesheet come from the running Floti, so a plugin never
+ships a copy of either. The manifest's `apiVersion` says which version of the
+plugin API the plugin was written for. This wiki is written for version 2;
+[API versions](Plugin-API-Versions) covers version 1.
 
 ## The trust and sandbox model
 
-A plugin's pages are treated as untrusted web content. The rules below are
-enforced by Floti and by Chromium, not by the plugin.
+A plugin's pages are treated as untrusted web content. Floti and Chromium
+enforce the rules below.
 
 | Boundary | What it means for a plugin |
 |---|---|
-| Its own origin | `floti-plugin://<id>` is the plugin's identity. Its `localStorage`, IndexedDB and `BroadcastChannel`s are its own, and no other plugin or Floti page shares them. The same plugin on another computer's host has an origin of its own, so nothing is shared between hosts. |
+| Its own origin | `floti-plugin://<id>` is the plugin's identity. Its `localStorage`, IndexedDB and `BroadcastChannel`s are its own, and no other plugin or Floti page shares them. The same plugin on another computer's host has an origin of its own. |
 | Its own process | A page that crashes or loops takes down its own pages. Floti and other plugins carry on. The background runs on a thread of its own and may use 128 MB; past that, or if it throws as it starts, it is stopped. |
 | No Node, no preload | The frame has no Electron preload and no Node integration. `window.floti` is the only thing Floti adds. |
 | Content-Security-Policy | Scripts, styles, images, fonts, media and workers load from the plugin's own origin only (images and fonts may also be `data:`, images and media `blob:`). No inline scripts, no `eval`, no frames, no plugins, no form submission. `connect-src 'none'` closes `fetch`, `XMLHttpRequest`, `WebSocket` and `EventSource`. |
@@ -92,7 +90,7 @@ that declares programs can do anything those programs can. Read a plugin's
 **Programs** section in Settings before you turn it on.
 
 [Network, secrets and programs](Plugin-Network-Secrets-and-Programs) has the
-detail and the reasoning.
+detail.
 
 ## What a plugin cannot do
 
@@ -108,15 +106,12 @@ detail and the reasoning.
   background cannot import packages or URLs, only the plugin's own files.
 - Contain a frame, open a window or popup, show `alert`/`confirm`/`prompt`, or
   download a file.
-- Open a link anywhere but Floti's Browser tab, or without a click. A link
-  goes there through [`floti.open`](Plugin-Bridge-API#open), from a click in
-  the page, and the plugin cannot read or drive the page it opened.
+- Open a link anywhere but Floti's Browser tab, or without a click. See
+  [`floti.open`](Plugin-Bridge-API#open).
 - Post desktop notifications.
 - Send a running Claude Code session anything, or read its conversation. A
   session can call a plugin's [tools](Plugin-Tools-for-Sessions); the plugin
-  only answers. A plugin can ask to start a session, which you see and agree
-  to first, and see which sessions are running, but not what is said in them.
-  See [Plugin sessions](Plugin-Sessions).
+  only answers.
 - See a secret's value, or anything that belongs to another plugin.
 
 ## Managing plugins
@@ -168,9 +163,9 @@ a plugin by itself when the files it loads change; see
 **Remove.** **Remove** asks first. Floti forgets the folder and closes the
 plugin's tabs; nothing in the folder is deleted, and adding the folder again
 brings the plugin back. The dialog offers to delete the secrets that only this
-plugin was allowed to use, unticked by default. Floti does not clear the
-plugin's browser storage, so a plugin added again under the same id finds its
-`localStorage` and IndexedDB as it left them.
+plugin was allowed to use, unticked by default. The plugin's browser storage
+is kept: a plugin added again under the same id finds its `localStorage` and
+IndexedDB as it left them.
 
 **Hide the rail button.** Right-click the rail to hide a plugin's button, as
 with any of Floti's own.
@@ -184,7 +179,6 @@ value.
 | You want to | Read |
 |---|---|
 | Build a first plugin | [Plugin quick start](Plugin-Quick-Start) |
-| Move a version 1 plugin to version 2, or see what the versions differ in | [API versions](Plugin-API-Versions) |
 | Look up a manifest field | [Manifest reference](Plugin-Manifest-Reference) |
 | Add a panel, tab, background, status item or command | [Plugin surfaces](Plugin-Surfaces) |
 | Look up `window.floti` | [Bridge API](Plugin-Bridge-API) |
