@@ -1,16 +1,16 @@
-### [Helm](Home)
+### [Floti](Home)
 
-**Harnesses**
+**Workspaces**
 
-- [What is a harness](What-Is-a-Harness)
-- [Why Helm is built around them](Why-Floti-Is-Built-Around-Harnesses)
-- [How Helm finds your projects](How-Floti-Finds-Your-Projects)
+- [What is a workspace](What-Is-a-Harness)
+- [Why Floti is built around them](Why-Floti-Is-Built-Around-Harnesses)
+- [How Floti finds your projects](How-Floti-Finds-Your-Projects)
 
-**Extending Helm**
+**Extending Floti**
 
 - [Overview](Extending-Floti)
 - [Custom themes](Custom-Themes)
-- [Harness templates](Harness-Templates)
+- [Workspace templates](Harness-Templates)
 - [Overlays and composed skills](Overlays-and-Composed-Skills)
 
 **Plugins**
