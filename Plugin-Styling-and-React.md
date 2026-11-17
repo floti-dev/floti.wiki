@@ -1,10 +1,9 @@
 # Plugin styling and React
 
-A plugin can look like part of Floti without copying any of it. Floti injects
-its own stylesheet of controls into every plugin page and keeps the page's
-colours in step with the theme, live. This page covers that stylesheet, the
-theme variables, Tailwind, the React hooks in the SDK, and a complete React
-and TypeScript build that works with Floti.
+Floti injects a stylesheet of its controls into every plugin page and keeps
+the page's colours in step with the theme. This page covers that stylesheet,
+the theme variables, Tailwind, the SDK's React hooks, and a complete React and
+TypeScript build.
 
 ## The injected stylesheet
 
@@ -19,8 +18,8 @@ as the first thing in its `<head>`, before your own styles. It gives the page:
 - **The theme** as CSS variables on `<html>`, rewritten in place when the user
   changes it.
 
-Your page sits inside one of Floti's islands, so its `body` already is the
-island. Do not draw a card, border or shadow around the whole page.
+Your page's `body` is already the island it sits in. Do not draw a card,
+border or shadow around the whole page.
 
 ### Your CSS wins
 
@@ -34,10 +33,9 @@ write ordinary CSS:
 }
 ```
 
-One side effect to know: author styles in any layer beat the browser's own,
-so a primitive that sets `display` (`helm-button`, `helm-list`, `helm-row`,
-`helm-bar`, `helm-empty` and others) ignores the `hidden` attribute. Add this
-unlayered rule if you use `hidden`:
+A primitive that sets `display` (`helm-button`, `helm-list`, `helm-row`,
+`helm-bar`, `helm-empty` and others) ignores the `hidden` attribute. If you use
+`hidden`, add this unlayered rule:
 
 ```css
 [hidden] {
@@ -88,22 +86,17 @@ again on every change, with no reload:
 }
 ```
 
-Use the variables, not colours of your own. Users run Floti's built-in themes
-and [custom themes](Custom-Themes), and in one of the built-in dark themes the
-canvas is lighter than the islands, so a plugin that hard-codes a palette or
-assumes "lighter means raised" looks wrong somewhere.
+Use the variables, not colours of your own, and do not assume lighter means
+raised: one built-in dark theme has a canvas lighter than its islands.
 
 ### The categorical palette
 
-The eight `--helm-hue-<name>` colours are for telling apart things of one kind
-that have no order or status: projects, tags, the series of a chart. Never use
-one for a status (that is `data-tone`), a selection or emphasis.
-
-Store the hue's name (`"blue"`, typed as `PaletteHue`), never a colour value,
-and draw it with `data-hue` on a primitive or with `var(--helm-hue-<name>)`.
-That way it is the right shade in every theme, including the ones users write.
-A hue is never a filled area, and never the only thing telling two items
-apart: give them different names too.
+The eight `--helm-hue-<name>` colours tell apart things of one kind with no
+order or status: projects, tags, the series of a chart. Never use one for a
+status (use `data-tone`), a selection or emphasis. Store the hue's name
+(`"blue"`, typed as `PaletteHue`), never a colour value, and draw it with
+`data-hue` on a primitive or with `var(--helm-hue-<name>)`. Never fill an area
+with a hue, and never let a hue be the only thing telling two items apart.
 
 ```html
 <span class="helm-tag" data-hue="blue">Website</span>
@@ -194,10 +187,9 @@ All of them together:
 </div>
 ```
 
-The primitives already follow Floti's design rules: the accent never fills an
-area, there are no shadows, no text is heavier than medium (500) except the
-small capitals of `helm-caps` (600), and machine data is in the mono font. If
-you style your own controls, keep to the same.
+If you style your own controls, keep to the primitives' rules: the accent
+never fills an area, no shadows, no text heavier than 500 except `helm-caps`
+(600), and machine data in the mono font.
 
 ### What the page's policy allows
 
@@ -210,14 +202,9 @@ you style your own controls, keep to the same.
 
 ## Tailwind
 
-The primitives' layer is declared as `theme, base, helm, components,
-utilities`, Tailwind's own layer names with `helm` slotted in. Because Floti's
-stylesheet comes first, that order holds when your Tailwind CSS loads:
-
-- Tailwind's reset (`base`) sits under the primitives, so it does not undo
-  them.
-- Tailwind's utilities sit over them, so `class="helm-button px-4"` gets the
-  padding.
+Floti's stylesheet declares its layers as `theme, base, helm, components,
+utilities`. Tailwind's reset does not undo the primitives, and its utilities
+override them: `class="helm-button px-4"` gets the padding.
 
 To give Tailwind Floti's colours, map them in your CSS. With Tailwind's Vite
 plugin:
@@ -267,12 +254,9 @@ plugin:
 ## React
 
 `@floti-dev/plugin-sdk/react` has five hooks over the bridge, built on the SDK's
-[stores](Plugin-Frameworks#the-stores): however many components use one, the
-value is read once and listened for once. The hooks find whichever bridge the
-page has, `window.floti` or a version 1 page's `window.helm`, so a component
-that uses them works at either [API version](Plugin-API-Versions). React 18 or
-later is an optional peer dependency of the SDK; nothing else in it needs
-React. For Svelte, Vue and other frameworks, see [Frameworks](Plugin-Frameworks).
+[stores](Plugin-Frameworks#the-stores): however many components use one, it
+reads and listens once. They need React 18 or later. For Svelte, Vue and other
+frameworks, see [Frameworks](Plugin-Frameworks).
 
 ```tsx
 import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@floti-dev/plugin-sdk/react'
@@ -282,7 +266,7 @@ import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret 
 |---|---|---|
 | `useHelmEvent(event, listener)` | nothing | Subscribes for the component's lifetime and always calls the latest `listener`, so you can pass an inline function. |
 | `useHelmSettings()` | `Record<string, SettingValue> \| null` | `null` until the settings are read, then kept current by the `settings` event. |
-| `useHelmTheme()` | `HelmTheme` | The theme, re-rendering when it changes. The CSS variables are already on the page; this is for code that needs the values. |
+| `useHelmTheme()` | `HelmTheme` | The theme, re-rendering when it changes. |
 | `useHelmVisible()` | `boolean` | Whether the surface is on screen, re-rendering when it changes. Poll only while it is true. |
 | `useSecret(key)` | `[state, request]` | `state` is `'ready'`, `'missing'`, or `null` until read, and follows the `secrets` event. `request()` opens Floti's secret dialog and updates `state` when it closes. |
 
@@ -348,10 +332,9 @@ export function Runs(): JSX.Element {
 }
 ```
 
-The hooks throw `window.floti and window.helm are both missing: this page is
-not being served by Floti` when used anywhere else, such as a page opened
-straight from disk or from a dev server in a browser. Plugin pages only run
-inside Floti; build them and let Floti load the output.
+Outside Floti, such as on a page opened from disk or from a dev server, the
+hooks throw `window.floti and window.helm are both missing: this page is not
+being served by Floti`. Build the pages and let Floti load them.
 
 ## A React and TypeScript setup
 
@@ -436,7 +419,6 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [react()],
   build: {
@@ -454,14 +436,13 @@ export default defineConfig({
 
 Two lines matter for Floti:
 
-- **`base: './'`** keeps every asset URL relative. Floti serves the plugin at
-  `floti-plugin://<id>/`, and a root-relative `/assets/...` would point at the
-  wrong place.
-- **One `input` per page** the manifest names. `src/panels/main.html` is built
-  to `dist/panels/main.html`, which is what the manifest points at.
+- **`base: './'`** keeps every asset URL relative, which a plugin served at
+  `floti-plugin://<id>/` needs.
+- **One `input` per page** the manifest names: `src/panels/main.html` builds
+  to `dist/panels/main.html`, where the manifest points.
 
-Vite's production build puts no inline scripts in the HTML, which the plugin
-policy requires. Do not use plugins that inject one.
+Do not add Vite plugins that inject an inline script; the page's policy blocks
+it.
 
 ### tsconfig.json
 
@@ -482,14 +463,10 @@ policy requires. Do not use plugins that inject one.
 }
 ```
 
-`@floti-dev/plugin-sdk/global` in `types` declares `window.floti` and the
-global `floti` with their full types. It declares `window.helm` and `helm`
-too, for version 1 pages, but a version 2 page only has `floti`.
+`@floti-dev/plugin-sdk/global` in `types` types the global `floti`.
 
-This plugin has no background. A version 2 background module is not a page,
-and its `floti` has types of its own, so keep it out of this `tsconfig.json`
-and check it with a second one, as [API versions](Plugin-API-Versions#5-typescript)
-shows.
+This plugin has no background. Check a background module with a `tsconfig.json`
+of its own, apart from this one; see [API versions](Plugin-API-Versions#5-typescript).
 
 ### src/notes.ts
 
@@ -516,14 +493,9 @@ export function loadNotes(): Note[] {
 
 export function saveNotes(notes: Note[]): void {
   localStorage.setItem(KEY, JSON.stringify(notes))
-  // The notes themselves, not a signal to read storage again: each computer
-  // that draws the plugin keeps browser storage of its own.
   notesChannel.postMessage(notes)
 }
 ```
-
-See [Data and storage](Plugin-Data-and-Storage#messages-between-surfaces) for
-what a message may carry and where it goes.
 
 ### src/styles.css
 
@@ -715,19 +687,11 @@ Notes board (notes-board): Floti would load it.
 ```
 
 Add the folder in **Settings > Plugins**, then leave `npm run watch` running
-while you work. Floti watches the folders the manifest's pages are in, under
-`dist/`, and reloads the plugin once after each build. Editing `src/` does
-nothing until the build writes `dist/`.
-
-A module script's top-level variables are its own, so in TypeScript and
-bundled code `const floti = ...` would not collide with the global the way it
-does in a classic script. You do not need it anyway: with the global types,
-`floti` is typed everywhere.
+while you work. Floti reloads the plugin once after each build writes `dist/`.
 
 ## TypeScript without a bundler
 
-For plain JavaScript pages, the types still help in an editor. With the SDK
-installed, add a `jsconfig.json` with the SDK's global types:
+For plain JavaScript pages, add a `jsconfig.json` with the SDK's global types:
 
 ```json
 {
@@ -744,12 +708,10 @@ installed, add a `jsconfig.json` with the SDK's global types:
 
 Your editor, or `npx tsc -p jsconfig.json`, then flags a wrong bridge call
 such as `floti.badge.set('three')` or `floti.on('nope', ...)`. `checkJs` checks
-the rest of your code too, so expect it to ask about things like
-`document.getElementById` returning a plain `HTMLElement`.
+the rest of your code too.
 
-`include` names only `pages`. A background module in `background/` is checked
-apart from the pages, with `"lib": ["ES2023", "WebWorker"]` and
-`"types": ["@floti-dev/plugin-sdk/background"]` in a config of its own.
+Check a background module in `background/` with a config of its own, with
+`"lib": ["ES2023", "WebWorker"]` and `"types": ["@floti-dev/plugin-sdk/background"]`.
 
 The manifest's own type is `PluginManifest`, exported from `@floti-dev/plugin-sdk`
 alongside every bridge type; see [Bridge API](Plugin-Bridge-API#typescript).

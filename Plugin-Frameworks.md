@@ -1,9 +1,9 @@
 # Plugin frameworks
 
-A plugin page is a web page Floti serves, so any framework that builds one
-works, or none. The SDK has helpers that keep Floti's state current in a page:
-stores that work anywhere, and Vue composables and React hooks built on them.
-Svelte needs nothing extra, because the stores already are Svelte stores.
+Any framework that builds a web page works for a plugin page, or none. The
+SDK's helpers keep Floti's state current in a page: stores that work anywhere,
+and Vue composables and React hooks built on them. Svelte uses the stores as
+they are.
 
 | You use | Import from |
 |---|---|
@@ -12,19 +12,14 @@ Svelte needs nothing extra, because the stores already are Svelte stores.
 | React | `@floti-dev/plugin-sdk/react`, see [Styling and React](Plugin-Styling-and-React#react) |
 | Anything else, or no framework | `@floti-dev/plugin-sdk/stores` |
 
-The helpers find whichever bridge the page has: `window.floti` in a version 2
-page, `window.helm` in a version 1 page. Code that uses them is the same at
-both [API versions](Plugin-API-Versions); only direct calls to the bridge are
-written `floti.` or `helm.`.
-
 ## The stores
 
 | Store | Value |
 |---|---|
-| `theme` | The current `HelmTheme`. The CSS variables are already on the page; this is for code that needs the values. |
+| `theme` | The current `HelmTheme`, for code that needs the values. |
 | `visible` | Whether the surface is on screen. Poll only while it is true. |
 | `settings` | Every setting's value: `null` until read, then kept current by the `settings` event. |
-| `secret(key)` | A declared secret's state, `'ready'` or `'missing'`: `null` until read, then kept current by the `secrets` event. Its `request()` opens Floti's secret dialog and resolves with the state once it closes. The same key always gives the same store. |
+| `secret(key)` | A declared secret's state, `'ready'` or `'missing'`: `null` until read, then kept current by the `secrets` event. Its `request()` opens Floti's secret dialog and resolves with the state once it closes. |
 
 A store's `subscribe(run)` calls `run` with the value at once and again on
 every change, and returns the function that unsubscribes. `current` is the
@@ -38,25 +33,23 @@ const stop = settings.subscribe((values) => {
 })
 ```
 
-However many parts of a page subscribe, a store reads once and listens once.
-When the last subscriber leaves, the store forgets the value, and the next one
-starts again from `null`: nothing kept the old value current in between.
+A store reads and listens once, however many parts of a page subscribe. When
+the last subscriber leaves, it forgets the value, and the next subscriber
+starts again from `null`.
 
-`command` and `action` are events, not state, so they have no store.
-`floti.on(event, listener)` already returns the function that unsubscribes,
-which is what every framework's cleanup takes.
+`command` and `action` are events, so they have no store: use
+`floti.on(event, listener)`, which returns the function that unsubscribes.
 
-The stores read nothing until something subscribes. Subscribing outside Floti,
-such as on a page opened straight from disk or from a dev server in a
-browser, throws `window.floti and window.helm are both missing: this page is
-not being served by Floti`. Build the pages and let Floti load the output.
+Subscribing outside Floti, such as on a page opened from disk or from a dev
+server, throws `window.floti and window.helm are both missing: this page is
+not being served by Floti`. Build the pages and let Floti load them.
 
 ## The example
 
 The two setups below build the same plugin: a panel listing notes, with a +
 in its header that adds one, a **Compact list** setting, and a line saying
 which theme is on and whether the panel is on screen. Each builds with Vite
-into `dist/`, passes `helm-plugin validate`, and runs in Floti as shown.
+into `dist/` and passes `helm-plugin validate`.
 
 ```
 svelte-notes/
@@ -134,14 +127,9 @@ export function loadNotes() {
 
 export function saveNotes(notes) {
   localStorage.setItem(KEY, JSON.stringify(notes))
-  // The notes themselves, not a signal to read storage again: each computer
-  // that draws the plugin keeps browser storage of its own.
   notesChannel.postMessage(notes)
 }
 ```
-
-See [Data and storage](Plugin-Data-and-Storage#messages-between-surfaces) for
-what a message may carry and where it goes.
 
 ### src/styles.css
 
@@ -198,7 +186,6 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [svelte()],
   build: {
@@ -306,7 +293,6 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [vue()],
   build: {
@@ -399,7 +385,6 @@ while you work. Floti reloads the plugin once after each build writes `dist/`.
 ## Other frameworks
 
 Anything that builds static pages works the same way: relative asset URLs, one
-built page for each page the manifest names, and no inline scripts, which the
-plugin page's policy blocks. To keep a component current, subscribe to a store
-when it appears and call what `subscribe` returned when it goes. Solid, Lit,
-Preact and the rest need no SDK support beyond that.
+built page for each page the manifest names, and no inline scripts. To keep a
+component current, subscribe to a store when it appears and call what
+`subscribe` returned when it goes.
