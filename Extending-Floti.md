@@ -15,7 +15,7 @@ A session tab is still the real, unmodified TUI.
 | Show data from a web API or a local program inside Floti | [A plugin](Plugin-Network-Secrets-and-Programs) |
 | Give Claude Code sessions tools that read or change something of yours | [A plugin's tools](Plugin-Tools-for-Sessions) |
 | Change Floti's colours | [A custom theme](Custom-Themes) |
-| Start every new workspace with the same `CLAUDE.md`, skills and folders | [A workspace template](Harness-Templates) |
+| Start every new workspace with the same `CLAUDE.md`, skills and folders | [A workspace template](Workspace-Templates) |
 | Use one repository's skills, agents and commands in a session started somewhere else | [Overlays](Overlays-and-Composed-Skills) |
 | Launch the same root, composed projects, model and permission mode in one click | [A profile](Overlays-and-Composed-Skills#profiles) |
 
@@ -71,7 +71,7 @@ it is applied once: nothing re-applies it to a workspace that already exists.
 **Where the files live:** `~/.config/floti/templates`
 (`C:\Users\you\.config\floti\templates` on Windows), or `helm-data\templates`
 beside the exe for the portable build. Edit them in your own editor. See
-[Workspace templates](Harness-Templates).
+[Workspace templates](Workspace-Templates).
 
 ## Overlays and composed skills
 

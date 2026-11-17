@@ -29,8 +29,8 @@ built around workspaces so that you do not have to choose. It launches a
 session from the root you pick and composes the other projects' configuration
 into it.
 
-- [What is a workspace](What-Is-a-Harness)
-- [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Harnesses)
+- [What is a workspace](What-Is-a-Workspace)
+- [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
 - [How Floti finds your projects](How-Floti-Finds-Your-Projects) - workspaces,
   repositories and plain folders, and how each is tracked
 
@@ -42,7 +42,7 @@ into it.
 |---|---|
 | Add a panel, tab, status item or command to Floti, or tools to its sessions | [Plugins](Plugins-Overview) |
 | Change how Floti looks | [Custom themes](Custom-Themes) |
-| Start new workspaces from your own scaffold | [Workspace templates](Harness-Templates) |
+| Start new workspaces from your own scaffold | [Workspace templates](Workspace-Templates) |
 | Give a session skills from projects it was not started in | [Overlays and composed skills](Overlays-and-Composed-Skills) |
 
 **Writing a plugin**

@@ -2,15 +2,15 @@
 
 **Workspaces**
 
-- [What is a workspace](What-Is-a-Harness)
-- [Why Floti is built around them](Why-Floti-Is-Built-Around-Harnesses)
+- [What is a workspace](What-Is-a-Workspace)
+- [Why Floti is built around them](Why-Floti-Is-Built-Around-Workspaces)
 - [How Floti finds your projects](How-Floti-Finds-Your-Projects)
 
 **Extending Floti**
 
 - [Overview](Extending-Floti)
 - [Custom themes](Custom-Themes)
-- [Workspace templates](Harness-Templates)
+- [Workspace templates](Workspace-Templates)
 - [Overlays and composed skills](Overlays-and-Composed-Skills)
 
 **Plugins**

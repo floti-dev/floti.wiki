@@ -70,12 +70,12 @@ two things to be useful, and a workspace supplies both.
 
 Without the manifest, Floti would have to guess which folder is the root and
 which are the parts. With it, the answer is a rule you can read in
-[What is a workspace](What-Is-a-Harness).
+[What is a workspace](What-Is-a-Workspace).
 
 The definition is one file on purpose. Floti does not prescribe a notes
 convention, a rules folder or starter skills. A workspace it creates holds
 `workspace.yaml`, `repos/` and `.claude/`, and anything more is a
-[template](Harness-Templates) you write. A workspace layout is a personal
+[template](Workspace-Templates) you write. A workspace layout is a personal
 decision, and a default that made it for you would be wrong for most people.
 
 A workspace is also not required. Point Floti at a plain folder of

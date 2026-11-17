@@ -28,7 +28,7 @@ my-workspace/
 Only `workspace.yaml` is required. Everything else is convention, and Floti
 imposes none of it. A workspace Floti creates for you holds `workspace.yaml`,
 an empty `repos/` and an empty `.claude/`, and nothing else. If you want a
-fuller starting layout, write it once as a [workspace template](Harness-Templates).
+fuller starting layout, write it once as a [workspace template](Workspace-Templates).
 
 ## Two layers of configuration
 
@@ -124,11 +124,11 @@ repositories, Floti can:
   workspace's own row first
 - show which workspace a profile's root sits in, and mark workspace roots in
   the list of projects a profile can compose
-- save the workspace's layout as a [template](Harness-Templates) and create the
+- save the workspace's layout as a [template](Workspace-Templates) and create the
   next one from it
 
 The root-versus-repository choice is the reason the workspace matters to Floti
-at all. [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Harnesses)
+at all. [Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
 makes that argument, and
 [Overlays and composed skills](Overlays-and-Composed-Skills) shows how Floti
 gives a session started at the root the skills of the repositories inside it.

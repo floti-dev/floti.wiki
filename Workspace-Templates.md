@@ -9,7 +9,7 @@ Floti's built-in scaffold, **Minimal**, writes a `workspace.yaml`, an empty
 person's way of working, so Floti does not ship one. A template is where yours
 goes: a `CLAUDE.md`, skills, settings, a notes folder, whatever your workspaces
 should start with. If you are new to workspaces, read
-[What is a workspace](What-Is-a-Harness) first.
+[What is a workspace](What-Is-a-Workspace) first.
 
 ## Where templates live
 

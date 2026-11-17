@@ -9,7 +9,7 @@ scanning never writes anything.
 
 | Kind | What it is | Where it appears |
 |---|---|---|
-| **Workspace** | A folder with a `workspace.yaml` or a `harness.yaml` in it. See [What is a workspace](What-Is-a-Harness). | The heading of its own group, and the first row in that group |
+| **Workspace** | A folder with a `workspace.yaml` or a `harness.yaml` in it. See [What is a workspace](What-Is-a-Workspace). | The heading of its own group, and the first row in that group |
 | **Repo** | A subfolder of a workspace's repos folder | Under its workspace |
 | **Folder** | Anything found outside a workspace: a repository or folder inside a scanned folder, or the scanned folder itself | Under **Folders**, after the workspace groups |
 
@@ -235,7 +235,7 @@ button on the welcome page, or first run. It has two modes.
 folder is offered) and a name. Floti creates the folder with
 `workspace.yaml`, an empty `repos/` and an empty `.claude/`, or with the files
 of a template you pick. It refuses a name that already exists, or one that is
-not a usable Windows folder name. See [Workspace templates](Harness-Templates)
+not a usable Windows folder name. See [Workspace templates](Workspace-Templates)
 for writing your own.
 
 **A folder I already have** (first run calls it **Turn a folder into a
@@ -267,7 +267,7 @@ Click a row to open its page. It shows:
 - **Start session here**, which runs `claude` with this folder as the working
   directory. Beside it, **Save as profile** opens the profile editor with this
   project as the root, and on a workspace, **Save as template** freezes its
-  layout into a [template](Harness-Templates). **Files** opens the Files view
+  layout into a [template](Workspace-Templates). **Files** opens the Files view
   already scoped to this project.
 - **A warning** when sessions are already running in this folder, naming them
   and saying which ones Floti did not start.

@@ -17,7 +17,7 @@ session, so every launch is a choice:
 | One repository | That repository's skills, agents and instructions | Access to the others, and the workspace's tooling |
 
 Nothing warns you about the second column. The skills are simply not there.
-[Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Harnesses)
+[Why Floti is built around workspaces](Why-Floti-Is-Built-Around-Workspaces)
 has the longer version of this argument. Overlays are the answer: start at the
 workspace root and compose the repositories you need.
 
