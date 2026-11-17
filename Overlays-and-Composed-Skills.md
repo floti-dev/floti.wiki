@@ -200,7 +200,7 @@ shims, `instructions.md`, `settings.json` and `mcp.json`.
 | Windows | `%LOCALAPPDATA%\Floti\launches` |
 | macOS | `~/Library/Application Support/Floti/launches` |
 | Linux | `~/.local/share/floti/launches` |
-| Portable (Windows) | `helm-data\host\data\launches`, beside the portable exe |
+| Portable (Windows) | `floti-data\host\data\launches`, beside the portable exe |
 
 A launch folder is removed when its session ends, and when the launch fails to
 start. One that a crash left behind is removed when the host next starts, and

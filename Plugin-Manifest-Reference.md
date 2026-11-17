@@ -1,21 +1,21 @@
 # Plugin manifest reference
 
-`helm-plugin.json` sits at the root of the plugin's folder and says everything
+`floti-plugin.json` sits at the root of the plugin's folder and says everything
 the plugin is and may do. Floti checks it with the validator in
 `@floti-dev/plugin-sdk/manifest` every time it loads the plugin, and
-`helm-plugin validate` runs the same validator.
+`floti-plugin validate` runs the same validator.
 
 Only `apiVersion`, `id` and `name` are required. A plugin with nothing else
 loads and does nothing.
 
 ## A complete example
 
-Every field in use. This manifest passes `helm-plugin validate` once the files
+Every field in use. This manifest passes `floti-plugin validate` once the files
 it names exist.
 
 ```json
 {
-  "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json",
   "apiVersion": 2,
   "id": "build-watch",
   "name": "Build watch",
@@ -130,10 +130,10 @@ Floti shows.
 `icon`, every `entry`, `background` and `service.node` are paths to files in
 the plugin folder.
 
-- Relative to the folder that holds `helm-plugin.json`. No leading `/` or `\`,
+- Relative to the folder that holds `floti-plugin.json`. No leading `/` or `\`,
   no drive letter, no `..` segment.
 - `/` and `\` both work. A leading `./` is fine.
-- Nothing may be under `__helm/`.
+- Nothing may be under `__floti/`.
 - The extension is checked, ignoring case: `.html` for pages, `.js` or `.mjs`
   for `background`, `.svg` or `.png` for the icon, `.js`, `.mjs` or `.cjs` for
   `service.node`.
@@ -174,7 +174,7 @@ program fails the call that runs it.
 | `agent.instructions`, and each tool's `description` | 2000 characters |
 | A tool's `inputSchema` | 16 KB as JSON |
 | A tool's full name in a session | 64 characters |
-| `helm-plugin.json` | 256 KB |
+| `floti-plugin.json` | 256 KB |
 | Icon | 64 KB |
 
 ## apiVersion
@@ -183,23 +183,17 @@ program fails the call that runs it.
 "apiVersion": 2
 ```
 
-The version of the plugin API the plugin was written for. This reference and
-`helm-plugin create` use `2`; Floti also runs `1`, which
-[API versions](Plugin-API-Versions) covers.
+The version of the plugin API the plugin was written for. Floti runs `2`.
 
 Floti checks `apiVersion` before anything else and reports it on its own:
 
 ```
-apiVersion is missing: this host runs apiVersion 1, 2 plugins
-apiVersion 3 is not supported: this host runs apiVersion 1, 2 plugins
+apiVersion is missing: this host runs only apiVersion 2 plugins
+apiVersion 3 is not supported: this host runs only apiVersion 2 plugins
 ```
 
-and `helm-plugin validate` says:
-
-```
-apiVersion is missing; this Floti supports 1 and 2
-apiVersion 3 is not supported by this Floti, which supports 1 and 2
-```
+`floti-plugin validate` says the same, with `this Floti` in place of
+`this host`.
 
 The version must be a number: `"2"` in quotes is refused the same way. The
 plugin shows as **Not loaded** in Settings with that sentence.
@@ -312,12 +306,12 @@ plugin is turned on and runs it until the plugin is turned off, in an isolate
 of its own on the plugin's computer, whether or not any of its pages are open.
 It has `floti`, `BroadcastChannel` and timers, no DOM or browser storage, and
 imports only the plugin's own files by a relative path. See
-[background](Plugin-Surfaces#background-page).
+[background](Plugin-Surfaces#background).
 
 Any other kind of file fails with:
 
 ```
-background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1
+background must be a .js or .mjs module
 ```
 
 ## agent
@@ -556,24 +550,24 @@ same as leaving it out.
 | `start` | `"demand"` (the default) starts it on the first `service:` request. `"enable"` starts it when the plugin is turned on. |
 
 Exactly one of `node` and `command`. Floti gives the process
-`HELM_SERVICE_PORT`, `HELM_SERVICE_TOKEN` and `HELM_PLUGIN_ID`. See
+`FLOTI_SERVICE_PORT`, `FLOTI_SERVICE_TOKEN` and `FLOTI_PLUGIN_ID`. See
 [services](Plugin-Network-Secrets-and-Programs#services).
 
 ## How validation reports problems
 
-- **Every problem at once.** `helm-plugin validate` prints one per line;
+- **Every problem at once.** `floti-plugin validate` prints one per line;
   Settings shows them joined with `; `.
 - **`apiVersion` first and alone**, as above.
 - **Files after fields.** Files are looked for only once the fields are valid.
-  `helm-plugin validate` lists every missing file; Floti's own load reports
+  `floti-plugin validate` lists every missing file; Floti's own load reports
   the first one it meets.
 - **Unknown top-level fields are warnings.** Floti loads the plugin and says
   `"colour" is not a manifest field and is ignored`, in `validate` and on the
   plugin's Settings page. Unknown fields inside a section are ignored without
   a warning.
-- **The JSON itself**: `helm-plugin.json is not valid JSON: ...`,
-  `helm-plugin.json must be a JSON object`, or
-  `helm-plugin.json is larger than a manifest can be` past 256 KB.
+- **The JSON itself**: `floti-plugin.json is not valid JSON: ...`,
+  `floti-plugin.json must be a JSON object`, or
+  `floti-plugin.json is larger than a manifest can be` past 256 KB.
 
 Common errors:
 
@@ -586,7 +580,7 @@ Common errors:
 | `panels.runs.entry must be a .html file` | The entry is not an `.html` file. |
 | `panels.runs.entry must be a relative path that stays inside the plugin folder` | An absolute path or `..`. |
 | `panels.runs.actions[0].icon must be one of refresh, plus, search, ...` | An icon outside Floti's set. |
-| `background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1` | An `.html` page or another file as `background`. |
+| `background must be a .js or .mjs module` | An `.html` page or another file as `background`. |
 | `commands[0].tab must name one of the tabs` | `tab` is not a key of `tabs`. |
 | `settings[1].default is outside min and max` | A `number` default out of range. |
 | `settings[3].default must be one of the options' values` | A `select` default that is not an option. |
@@ -605,16 +599,16 @@ Common errors:
 Point `$schema` at the SDK's schema for completion and inline errors:
 
 ```json
-{ "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json" }
+{ "$schema": "./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json" }
 ```
 
-`helm-plugin create` writes exactly this, and `npm install` puts the schema
-there. The schema checks shapes, names and limits, and which kind of file
-`background` takes at the manifest's `apiVersion`. It cannot check rules
+`floti-plugin create` writes exactly this, and `npm install` puts the schema
+there. The schema checks shapes, names and limits, and that `background`
+is a `.js` or `.mjs` file. It cannot check rules
 that span fields (`rail.panel` naming a panel, a command's `tab` naming a tab,
 `{{key}}` naming a declared secret, `agent` needing `background`, a tool's full
 name fitting in 64 characters) or files on disk, so run
-`helm-plugin validate` too. One difference: the schema marks an unknown
+`floti-plugin validate` too. One difference: the schema marks an unknown
 top-level field as an error, where Floti only warns.
 
 For a build step that checks the manifest, import the validator itself:
@@ -623,7 +617,7 @@ For a build step that checks the manifest, import the validator itself:
 import { readFileSync } from 'node:fs'
 import { validateManifest } from '@floti-dev/plugin-sdk/manifest'
 
-const result = validateManifest(JSON.parse(readFileSync('helm-plugin.json', 'utf8')))
+const result = validateManifest(JSON.parse(readFileSync('floti-plugin.json', 'utf8')))
 for (const warning of result.warnings) console.warn(`warning: ${warning}`)
 if (!result.ok) {
   for (const error of result.errors) console.error(`error: ${error}`)
@@ -632,4 +626,4 @@ if (!result.ok) {
 ```
 
 `@floti-dev/plugin-sdk/folder` exports `checkPluginFolder(path)`, which adds
-the file checks: what `helm-plugin validate` runs.
+the file checks: what `floti-plugin validate` runs.

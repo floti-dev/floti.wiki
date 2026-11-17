@@ -30,7 +30,7 @@ which are running, see [Plugin sessions](Plugin-Sessions).
 
 The **Notes board** plugin from [Plugin surfaces](Plugin-Surfaces) already has
 a background module, and keeps its notes in its service. Two tools let a
-session list the notes and add one. Add `agent` to its `helm-plugin.json`:
+session list the notes and add one. Add `agent` to its `floti-plugin.json`:
 
 ```json
 "background": "background/main.js",

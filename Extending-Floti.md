@@ -38,7 +38,7 @@ desktop notifications, reach an origin its manifest does not list, or use Node.
 If it breaks, the failure shows inside its own panel or tab.
 
 **Where the files live:** anywhere you like. A plugin is a folder with a
-`helm-plugin.json` at its root, registered in **Settings > Plugins > Add
+`floti-plugin.json` at its root, registered in **Settings > Plugins > Add
 folder**. `npx @floti-dev/plugin-sdk create` writes a new one. Start with
 [Plugins overview](Plugins-Overview) and
 [Plugin quick start](Plugin-Quick-Start).
@@ -52,7 +52,7 @@ which are separate settings. Plugin pages receive the theme too.
 
 **Where the files live:** one `.json` file per theme in
 `~/.config/floti/themes` (`C:\Users\you\.config\floti\themes` on Windows), or
-`helm-data\themes` beside the exe for the portable build. Saving a file
+`floti-data\themes` beside the exe for the portable build. Saving a file
 repaints the window. See [Custom themes](Custom-Themes).
 
 ## Workspace templates
@@ -64,7 +64,7 @@ filled in on the way. A template cannot run code, ask questions or branch, and
 it is applied once, when the workspace is created.
 
 **Where the files live:** `~/.config/floti/templates`
-(`C:\Users\you\.config\floti\templates` on Windows), or `helm-data\templates`
+(`C:\Users\you\.config\floti\templates` on Windows), or `floti-data\templates`
 beside the exe for the portable build. Edit them in your own editor. See
 [Workspace templates](Workspace-Templates).
 

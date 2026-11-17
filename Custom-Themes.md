@@ -15,7 +15,7 @@ own settings in Appearance.
 | Run | Themes folder |
 |---|---|
 | Installed | `~/.config/floti/themes`, which on Windows is `C:\Users\you\.config\floti\themes` |
-| Portable (Windows) | `helm-data\themes`, beside the portable exe |
+| Portable (Windows) | `floti-data\themes`, beside the portable exe |
 
 Settings > Appearance prints the exact path under **Your own themes**, and
 **Open folder** opens it.
@@ -300,7 +300,7 @@ theme's id, so fixing the file brings it back.
 
 Floti passes the theme on screen to every plugin page: its kind, all
 twenty-seven colours with your Accent applied, and the corner-radius and
-density settings. A page gets the colours as `--helm-<token>` CSS variables,
-such as `--helm-accent` and `--helm-hue-teal`, before its first paint, and
+density settings. A page gets the colours as `--floti-<token>` CSS variables,
+such as `--floti-accent` and `--floti-hue-teal`, before its first paint, and
 they are kept current when the theme changes. See
 [Plugin styling and React](Plugin-Styling-and-React).

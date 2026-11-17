@@ -15,7 +15,7 @@ whatever your workspaces should start with. If you are new to workspaces, read
 | Run | Templates folder |
 |---|---|
 | Installed | `~/.config/floti/templates`, which on Windows is `C:\Users\you\.config\floti\templates` |
-| Portable (Windows) | `helm-data\templates`, beside the portable exe |
+| Portable (Windows) | `floti-data\templates`, beside the portable exe |
 
 Each template is one folder inside it, and the folder's name is the template's
 id. Settings > Workspace > **Workspace templates** shows the path (click it to

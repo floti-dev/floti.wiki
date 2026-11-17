@@ -187,10 +187,10 @@ function render() {
   list.replaceChildren(
     ...tasks.map((task) => {
       const row = document.createElement('li')
-      row.className = 'helm-row'
+      row.className = 'floti-row'
       row.textContent = `${task.id}: ${describe(task)}`
       const start = document.createElement('button')
-      start.className = 'helm-button'
+      start.className = 'floti-button'
       start.textContent = 'Start a session'
       start.addEventListener('click', () => {
         floti.sessions

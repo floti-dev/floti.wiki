@@ -17,7 +17,6 @@
 
 - [Overview](Plugins-Overview)
 - [Quick start](Plugin-Quick-Start)
-- [API versions](Plugin-API-Versions)
 - [Manifest reference](Plugin-Manifest-Reference)
 - [Surfaces](Plugin-Surfaces)
 - [Bridge API](Plugin-Bridge-API)

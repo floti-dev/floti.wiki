@@ -42,10 +42,10 @@ Next:
 `npx @floti-dev/plugin-sdk --help` lists every command:
 
 ```
-helm-plugin - make a Floti plugin, and check one
+floti-plugin - make a Floti plugin, and check one
 
 Usage:
-  helm-plugin create <folder> [--id <id>] [--name <name>]
+  floti-plugin create <folder> [--id <id>] [--name <name>]
       Writes a new apiVersion 2 plugin into <folder>, which must be new or
       empty: a rail icon, a sidebar panel, a tab and a background module, in
       plain HTML and JavaScript.
@@ -53,12 +53,11 @@ Usage:
               (default: made from the folder's name)
       --name  what Floti calls it (default: made from the id)
 
-  helm-plugin validate [folder]
+  floti-plugin validate [folder]
       Checks the plugin in [folder] (default: this folder) as Floti does when
-      it loads it: the manifest, at apiVersion 1 or 2, and every file it
-      names. Exits 1 on errors.
+      it loads it: the manifest, at apiVersion 2, and every file it names. Exits 1 on errors.
 
-  helm-plugin --help
+  floti-plugin --help
 ```
 
 ## 2. Install the SDK
@@ -70,7 +69,7 @@ npm install
 
 The new plugin's `package.json` lists the SDK as a development dependency, and
 `npm install` puts it in `node_modules`. That gives your editor the manifest's
-schema, and the plugin its own `helm-plugin` command. Floti needs none of it.
+schema, and the plugin its own `floti-plugin` command. Floti needs none of it.
 
 The SDK holds the manifest validator Floti itself runs, the JSON schema for
 editors, TypeScript types for `window.floti` and for the background's
@@ -82,7 +81,7 @@ template, and the authoring guide (its README). Keep it current with
 
 ```
 hello/
-├── helm-plugin.json    the manifest
+├── floti-plugin.json    the manifest
 ├── icon.svg            the rail icon, drawn in the rail's own colours
 ├── package.json        the SDK, as a development dependency
 ├── .gitignore          keeps node_modules out of git
@@ -101,7 +100,7 @@ The manifest:
 
 ```json
 {
-  "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json",
   "apiVersion": 2,
   "id": "hello",
   "name": "Hello",
@@ -162,7 +161,7 @@ void floti.status.set({ text: 'My plugin', tooltip: 'Open its panel' })
 
 The status text is the template's; change it to your plugin's name. The
 background has `floti`, `BroadcastChannel` and timers, and no DOM, `window` or
-`localStorage`. [Plugin surfaces](Plugin-Surfaces#background-page) lists what
+`localStorage`. [Plugin surfaces](Plugin-Surfaces#background) lists what
 it can and cannot reach.
 
 ## 4. Check it
@@ -192,7 +191,7 @@ Warnings do not stop a plugin from loading.
 
 1. Open **Settings > Plugins**.
 2. Press **Add folder** and choose `C:\Users\you\src\hello`, the folder that
-   holds `helm-plugin.json`.
+   holds `floti-plugin.json`.
 3. The plugin's icon appears on the rail, and the background puts its item on
    the status bar. Press the icon: the panel opens in the sidebar. Press
    **Open a tab**, or the + in the panel's header, and a tab opens. The badge
@@ -213,7 +212,7 @@ reopens its tabs where you left them.
 Edit a file the plugin loads and save it. Floti reloads the plugin a moment
 later, and the panel and any open tabs show the change.
 
-- **What Floti watches**: `helm-plugin.json`, plus the top-level folder of
+- **What Floti watches**: `floti-plugin.json`, plus the top-level folder of
   every file the manifest names. For this plugin that is `pages/`,
   `background/` and `icon.svg`. A file in a watched folder that a page loads,
   such as `pages/style.css`, counts too. `node_modules` is never watched.
@@ -243,7 +242,7 @@ has a complete Vite setup.
 
 | Where | What it tells you |
 |---|---|
-| `helm-plugin validate` | Manifest problems and missing files, before Floti is involved. |
+| `floti-plugin validate` | Manifest problems and missing files, before Floti is involved. |
 | Settings > Plugins | **Not loaded** beside the plugin, and on its page the reason, such as a manifest error or `panels.main.entry: pages/panel.html does not exist - has the plugin been built?`. When the background stops, the plugin's status says so and why. |
 | The surface itself | A panel or tab whose page is missing says *Hello did not load*; one whose process ended says *Hello stopped*. Each has **Reload** and **Plugin settings**. |
 | The plugin's log | The last 500 lines from its programs, service and background, and Floti's notes: loads, reloads, crashes. |
@@ -260,11 +259,11 @@ To add the SDK to a plugin that has no `package.json` yet:
 ```powershell
 npm init -y
 npm install --save-dev @floti-dev/plugin-sdk
-npx helm-plugin validate
+npx floti-plugin validate
 ```
 
 and point its manifest's `$schema` at
-`./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json`.
+`./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json`.
 
 ## Next steps
 

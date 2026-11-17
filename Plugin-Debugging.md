@@ -17,7 +17,7 @@ plugin's log.
 | The manifest is invalid, a file it names is missing, the `apiVersion` is not supported, or the id is taken | **Settings > Plugins** lists the plugin as **Not loaded**. Its page says why. It has no rail button, panel, tabs or commands. |
 | A panel's or tab's page is missing, or never connects | The surface shows *Notes board did not load*: "The page did not load. It may be missing from the plugin folder, or still being built." |
 | A page's process ended (it crashed, ran out of memory, or was ended from Task Manager) | The surface shows *Notes board stopped*: "The page ended unexpectedly." Every surface of the plugin that shared that process shows it at once. |
-| The background module threw as it started, failed an import, or ran past its 128 MB of memory | The plugin's Settings page: *Its background page stopped: (the reason). Reload starts it again.* The log notes `background script stopped: (the reason)`. The status item and badge disappear. |
+| The background module threw as it started, failed an import, or ran past its 128 MB of memory | The plugin's Settings page: *Its background stopped: (the reason). Reload starts it again.* The log notes `background script stopped: (the reason)`. The status item and badge disappear. |
 | The background module threw later, in a timer, a listener or a handler | The plugin's **Log**, as a red `Uncaught ...` or `Uncaught (in promise) ...` line. The module keeps running. |
 | The service will not start or keeps crashing | The plugin's Settings page, under **Programs**: the service's state (`crashed`, `failed`) and last error, and the plugin's log. |
 | A bridge call failed | Only your code knows: the call rejects with an error whose `code` says why. |
@@ -33,7 +33,7 @@ Each failed surface has **Reload**, which loads that page again, and
 
 - **Status**: on, off, or `Not loaded:` with every reason; warnings about the
   manifest below it; the memory and CPU its processes are using; the state of
-  its background (*Its background page is running.*).
+  its background (*Its background is running.*).
 - **Network**, **Programs**, **Secrets** and **Sessions**: exactly what the
   loaded manifest declares, and whether each secret is stored and allowed. If
   something you added is not listed, Floti has not read it: check the
@@ -70,7 +70,7 @@ starts empty each time Floti's host starts.
 Without developer tools, make the page tell you:
 
 - **Show errors on the page.** Catch failures from bridge calls and render the
-  message, for example in a `helm-empty` block. Every bridge error has a `code`
+  message, for example in a `floti-empty` block. Every bridge error has a `code`
   and a sentence in `message` that says what Floti refused.
 
   ```js
@@ -154,8 +154,6 @@ If you build Floti from its repository (its README covers `pnpm install` and
 The HTML is there, but buttons do nothing and no data loads. The page's script
 never ran, or stopped at its first call. In order of likelihood:
 
-- **`floti is not defined`.** The manifest says `"apiVersion": 1`. Set
-  `"apiVersion": 2`.
 - **A top-level `const floti = window.floti` (or `let floti`) in a classic
   script.** The browser rejects the whole file with `SyntaxError: Identifier
   'floti' has already been declared`. Use the global `floti` directly, or name
@@ -175,11 +173,11 @@ never ran, or stopped at its first call. In order of likelihood:
 | Message in Settings | Fix |
 |---|---|
 | `background: background/main.js does not exist - has the plugin been built?` | Run your build, or point the manifest at where the build writes. Entries name built files (`dist/...`), never sources. |
-| `apiVersion 3 is not supported: this host runs apiVersion 1, 2 plugins` | Set `"apiVersion": 2`, or update Floti. |
-| `background must be a .js or .mjs module at apiVersion 2, and a .html page at apiVersion 1` | Point `background` at the script, without its HTML. [API versions](Plugin-API-Versions) has the steps. |
+| `apiVersion 3 is not supported: this host runs only apiVersion 2 plugins` | Set `"apiVersion": 2`, or update Floti. |
+| `background must be a .js or .mjs module` | Point `background` at an ES module, a `.js` or `.mjs` file. |
 | `a plugin with the id "notes-board" is already loaded from C:\Users\you\...` | Two registered folders use one id: a copy of the plugin, often. Remove one, or change the id. |
-| `There is no helm-plugin.json in ...` (when adding) | Choose the folder that holds the manifest, not its parent or `dist/`. |
-| Anything else | Run `helm-plugin validate` (`npm run validate` in a plugin `create` made); it prints every problem at once. See [validation](Plugin-Manifest-Reference#how-validation-reports-problems). |
+| `There is no floti-plugin.json in ...` (when adding) | Choose the folder that holds the manifest, not its parent or `dist/`. |
+| Anything else | Run `floti-plugin validate` (`npm run validate` in a plugin `create` made); it prints every problem at once. See [validation](Plugin-Manifest-Reference#how-validation-reports-problems). |
 
 ### The background module
 
@@ -190,7 +188,7 @@ never ran, or stopped at its first call. In order of likelihood:
 | `Refused to import ../../shared.js: it is outside the plugin's folder, ...` | Everything the module imports lives inside the plugin folder. |
 | `floti.open`, `floti.tabs.open`, `floti.secrets.request`, `floti.sessions.start` or `floti.sessions.list` rejects with `unavailable` | Each needs a window: `floti.sessions.list needs a client: ...`. Do it from a page, and tell the page on a `BroadcastChannel`. The module hears the sessions through `floti.on('sessions')`. |
 | `floti.fetch` rejects with `A fetch body in a background script is a string, bytes or URLSearchParams` | Send JSON as a string with a `content-type` header. There is no `FormData` or `Blob` in the module. |
-| The status item and badge disappeared, and Settings says *Its background page stopped* | The module crashed. The reason is in the log's `background script stopped: ...` line. Fix it and press **Reload**. |
+| The status item and badge disappeared, and Settings says *Its background stopped* | The module crashed. The reason is in the log's `background script stopped: ...` line. Fix it and press **Reload**. |
 
 ### Requests
 
@@ -216,8 +214,8 @@ never ran, or stopped at its first call. In order of likelihood:
 | `exec` of a Node script fails with `not-found` | `"command": "node"` runs the user's own Node, which may not be installed. Only a `service` with `"node"` uses the Node that comes with Floti. |
 | `exec` rejects with `unavailable` | The plugin already has eight programs running. Wait for some to finish. |
 | `exec` resolves with `timedOut: true` | It ran past `timeoutMs` (60 seconds by default). Pass a larger one, up to 10 minutes. |
-| `service:` requests reject with `service` | Read the log. The service must listen on `127.0.0.1` at `HELM_SERVICE_PORT` within 20 seconds. Listening on `localhost` may bind only `::1`. |
-| The service answers every request with 401 | Node lower-cases header names: read `req.headers['helm-service-token']`, and compare it with `HELM_SERVICE_TOKEN`, which changes every start. |
+| `service:` requests reject with `service` | Read the log. The service must listen on `127.0.0.1` at `FLOTI_SERVICE_PORT` within 20 seconds. Listening on `localhost` may bind only `::1`. |
+| The service answers every request with 401 | Node lower-cases header names: read `req.headers['floti-service-token']`, and compare it with `FLOTI_SERVICE_TOKEN`, which changes every start. |
 | The service stays `failed` after the user stored a secret | A `{{key}}` in its `env` could not be filled when it first started, and Floti does not retry. Press **Reload**. Check `floti.secrets.state` before the first `service:` request. |
 | The plugin reloads over and over | Something writes into a folder Floti watches (one that holds a page, the icon, the background or the service script). Write data elsewhere. |
 

@@ -8,7 +8,7 @@ palette row) and the plugin's page fills the body.
 |---|---|---|
 | [Rail button and panel](#rail-button-and-panel) | `rail`, `panels` | `floti.on('action')` |
 | [Tabs](#tabs) | `tabs`, and `pageStrip` for [pages in one tab](#pages-in-one-tab) | `floti.tabs.open`, `floti.surface.setTitle`, `floti.surface.keep` |
-| [Background](#background-page) | `background` | everything that needs no window |
+| [Background](#background) | `background` | everything that needs no window |
 | [Status bar item](#status-bar-item) | nothing | `floti.status.set` |
 | [Rail badge](#rail-badge) | `rail` | `floti.badge.set` |
 | [Commands](#commands) | `commands` | `floti.on('command')` |
@@ -22,7 +22,7 @@ the files in a folder, add the folder in **Settings > Plugins**, and it runs.
 
 ```
 notes-board/
-├── helm-plugin.json
+├── floti-plugin.json
 ├── icon.svg
 ├── service/
 │   └── main.mjs          keeps the notes in a file
@@ -69,7 +69,7 @@ notes-board/
 }
 ```
 
-`icon.svg` can be any small single-colour SVG; the one `helm-plugin create`
+`icon.svg` can be any small single-colour SVG; the one `floti-plugin create`
 writes will do.
 
 ## Shared code
@@ -92,7 +92,7 @@ import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const folder = join(process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share'), process.env.HELM_PLUGIN_ID)
+const folder = join(process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share'), process.env.FLOTI_PLUGIN_ID)
 const file = join(folder, 'notes.json')
 mkdirSync(folder, { recursive: true })
 
@@ -138,7 +138,7 @@ function route(method, url, input) {
 }
 
 createServer(async (request, response) => {
-  if (request.headers['helm-service-token'] !== process.env.HELM_SERVICE_TOKEN) {
+  if (request.headers['floti-service-token'] !== process.env.FLOTI_SERVICE_TOKEN) {
     response.writeHead(401).end()
     return
   }
@@ -152,7 +152,7 @@ createServer(async (request, response) => {
   } catch (error) {
     response.writeHead(400, { 'content-type': 'text/plain' }).end(String(error))
   }
-}).listen(Number(process.env.HELM_SERVICE_PORT), '127.0.0.1')
+}).listen(Number(process.env.FLOTI_SERVICE_PORT), '127.0.0.1')
 ```
 
 `pages/notes.js` is a module that every page imports, and so does the
@@ -256,8 +256,8 @@ to the panel's page.
     <script type="module" src="panel.js"></script>
   </head>
   <body>
-    <ul class="helm-list" id="list"></ul>
-    <p class="helm-meta pad" id="empty">No notes yet. Press + to write one.</p>
+    <ul class="floti-list" id="list"></ul>
+    <p class="floti-meta pad" id="empty">No notes yet. Press + to write one.</p>
   </body>
 </html>
 ```
@@ -283,7 +283,7 @@ function render() {
     ...shown.map((note) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = 'helm-row'
+      button.className = 'floti-row'
       button.textContent = note.title
       // A click opens the note as the preview; a double click opens it to stay.
       button.addEventListener('click', () => openNote(note, true))
@@ -336,7 +336,7 @@ How a panel behaves:
 - **Actions reach the panel only.** If the page has not connected yet, Floti
   holds the event until it has.
 - **The page fills the sidebar's body**, already on the panel's background
-  colour. Give lists `class="helm-list"` and rows `class="helm-row"` and they
+  colour. Give lists `class="floti-list"` and rows `class="floti-row"` and they
   look like Floti's own sidebars.
 
 ## Tabs
@@ -394,8 +394,8 @@ tab, once it is opened again without `preview`, or once its page calls
   </head>
   <body>
     <main class="page">
-      <input class="helm-input" id="title" aria-label="Title" />
-      <textarea class="helm-textarea" id="body" aria-label="Note" rows="16"></textarea>
+      <input class="floti-input" id="title" aria-label="Title" />
+      <textarea class="floti-textarea" id="body" aria-label="Note" rows="16"></textarea>
     </main>
   </body>
 </html>
@@ -492,7 +492,7 @@ pages. Nothing in the pages changes: `tabs` still declares them,
 
 Without `pageStrip`, or with `false`, each tab is a tab of its own in the pane.
 
-## Background page
+## Background
 
 `background` is the plugin's code with no surface. It starts when the plugin is
 turned on (including when Floti starts) and runs until the plugin is turned
@@ -579,12 +579,67 @@ like), and nothing else:
   without awaiting it there.
 - **A crash is final until Reload.** A module that throws as it starts, or
   uses more than 128 MB, is stopped and not restarted. The plugin's Settings
-  page says *Its background page stopped* with the reason, and **Reload**
+  page says *Its background stopped* with the reason, and **Reload**
   starts it again. Floti also removes the plugin's status item and badge.
 
 An exception thrown later, in a listener, a timer or a promise nobody awaits,
 is not a crash: it is written to the plugin's log in Settings, and the module
 keeps running.
+
+### Bundling and type-checking it
+
+With Vite, build the background as one more input beside the pages, at a
+fixed file name, with `base: './'`:
+
+```ts
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite'
+
+const src = fileURLToPath(new URL('./src', import.meta.url))
+
+export default defineConfig({
+  root: src,
+  base: './',
+  build: {
+    outDir: fileURLToPath(new URL('./dist', import.meta.url)),
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        panel: `${src}/panels/main.html`,
+        background: `${src}/background/main.ts`
+      },
+      output: {
+        entryFileNames: (chunk) => (chunk.name === 'background' ? 'background/main.js' : 'assets/[name]-[hash].js')
+      }
+    }
+  }
+})
+```
+
+and point the manifest at `"background": "dist/background/main.js"`.
+
+Check the background apart from the pages, with a `tsconfig` of its own whose
+`lib` has no DOM:
+
+```json
+{
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/background", "src/lib"]
+}
+```
+
+and, in the background's code or a `.d.ts` beside it:
+
+```ts
+/// <reference types="@floti-dev/plugin-sdk/background" />
+```
+
+which types the global `floti` as `FlotiBackground`. Keep the background out
+of the pages' `tsconfig`, and run both checks, for example
+`tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.background.json`.
 
 ## Status bar item
 

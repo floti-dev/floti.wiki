@@ -16,7 +16,7 @@ they are.
 
 | Store | Value |
 |---|---|
-| `theme` | The current `HelmTheme`, for code that needs the values. |
+| `theme` | The current `FlotiTheme`, for code that needs the values. |
 | `visible` | Whether the surface is on screen. Poll only while it is true. |
 | `settings` | Every setting's value: `null` until read, then kept current by the `settings` event. |
 | `secret(key)` | A declared secret's state, `'ready'` or `'missing'`: `null` until read, then kept current by the `secrets` event. Its `request()` opens Floti's secret dialog and resolves with the state once it closes. |
@@ -41,19 +41,19 @@ starts again from `null`.
 `floti.on(event, listener)`, which returns the function that unsubscribes.
 
 Subscribing outside Floti, such as on a page opened from disk or from a dev
-server, throws `window.floti and window.helm are both missing: this page is
-not being served by Floti`. Build the pages and let Floti load them.
+server, throws `window.floti is missing: this page is not being
+served by Floti`. Build the pages and let Floti load them.
 
 ## The example
 
 The two setups below build the same plugin: a panel listing notes, with a +
 in its header that adds one, a **Compact list** setting, and a line saying
 which theme is on and whether the panel is on screen. Each builds with Vite
-into `dist/` and passes `helm-plugin validate`.
+into `dist/` and passes `floti-plugin validate`.
 
 ```
 svelte-notes/
-├── helm-plugin.json
+├── floti-plugin.json
 ├── icon.svg
 ├── package.json
 ├── vite.config.js
@@ -81,14 +81,14 @@ The Vue plugin is the same folder with `Panel.vue` in place of
 }
 ```
 
-### helm-plugin.json
+### floti-plugin.json
 
 The manifest names the built page in `dist/`, never the source. The Vue
 plugin's says `vue-notes` and `Vue notes` where this one says Svelte.
 
 ```json
 {
-  "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json",
+  "$schema": "./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json",
   "apiVersion": 2,
   "id": "svelte-notes",
   "name": "Svelte notes",
@@ -146,7 +146,7 @@ export function saveNotes(notes) {
   padding: 8px 12px;
 }
 
-.helm-list[data-compact='true'] .helm-row {
+.floti-list[data-compact='true'] .floti-row {
   padding-block: 2px;
 }
 ```
@@ -243,12 +243,12 @@ The stores are read with `$`, as any Svelte store is:
 </script>
 
 <main class="panel">
-  <ul class="helm-list" data-compact={$settings?.compact === true}>
+  <ul class="floti-list" data-compact={$settings?.compact === true}>
     {#each notes as note (note.id)}
-      <li><button type="button" class="helm-row">{note.title}</button></li>
+      <li><button type="button" class="floti-row">{note.title}</button></li>
     {/each}
   </ul>
-  <p class="helm-meta pad">
+  <p class="floti-meta pad">
     {notes.length} notes, {$theme.kind} theme, {$visible ? 'on screen' : 'hidden'}
   </p>
 </main>
@@ -265,7 +265,7 @@ it:
 </script>
 
 {#if $token === 'missing'}
-  <button type="button" class="helm-button" onclick={() => token.request()}>Add token</button>
+  <button type="button" class="floti-button" onclick={() => token.request()}>Add token</button>
 {/if}
 ```
 
@@ -320,12 +320,12 @@ createApp(Panel).mount('#root')
 ```vue
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@floti-dev/plugin-sdk/vue'
+import { useFlotiEvent, useFlotiSettings, useFlotiTheme, useFlotiVisible } from '@floti-dev/plugin-sdk/vue'
 import { loadNotes, notesChannel, saveNotes } from '../notes.js'
 
-const settings = useHelmSettings()
-const theme = useHelmTheme()
-const visible = useHelmVisible()
+const settings = useFlotiSettings()
+const theme = useFlotiTheme()
+const visible = useFlotiVisible()
 const notes = ref(loadNotes())
 
 // Another page of this plugin saved the notes.
@@ -336,7 +336,7 @@ notesChannel.addEventListener('message', apply)
 onBeforeUnmount(() => notesChannel.removeEventListener('message', apply))
 
 // The + in the panel header.
-useHelmEvent('action', ({ id }) => {
+useFlotiEvent('action', ({ id }) => {
   if (id !== 'add') return
   notes.value = [...notes.value, { id: crypto.randomUUID(), title: `Note ${notes.value.length + 1}` }]
   saveNotes(notes.value)
@@ -345,12 +345,12 @@ useHelmEvent('action', ({ id }) => {
 
 <template>
   <main class="panel">
-    <ul class="helm-list" :data-compact="settings?.compact === true">
+    <ul class="floti-list" :data-compact="settings?.compact === true">
       <li v-for="note in notes" :key="note.id">
-        <button type="button" class="helm-row">{{ note.title }}</button>
+        <button type="button" class="floti-row">{{ note.title }}</button>
       </li>
     </ul>
-    <p class="helm-meta pad">
+    <p class="floti-meta pad">
       {{ notes.length }} notes, {{ theme.kind }} theme, {{ visible ? 'on screen' : 'hidden' }}
     </p>
   </main>
@@ -359,10 +359,10 @@ useHelmEvent('action', ({ id }) => {
 
 | Composable | Returns | Behaviour |
 |---|---|---|
-| `useHelmEvent(event, listener)` | nothing | Calls `listener` on every `event` until the component unmounts. |
-| `useHelmSettings()` | a ref of `Record<string, SettingValue> \| null` | `null` until the settings are read, then kept current. |
-| `useHelmTheme()` | a ref of `HelmTheme` | The theme, kept current. |
-| `useHelmVisible()` | a ref of `boolean` | Whether the surface is on screen. |
+| `useFlotiEvent(event, listener)` | nothing | Calls `listener` on every `event` until the component unmounts. |
+| `useFlotiSettings()` | a ref of `Record<string, SettingValue> \| null` | `null` until the settings are read, then kept current. |
+| `useFlotiTheme()` | a ref of `FlotiTheme` | The theme, kept current. |
+| `useFlotiVisible()` | a ref of `boolean` | Whether the surface is on screen. |
 | `useSecret(key)` | `[state, request]` | `state` is a ref of `'ready'`, `'missing'`, or `null` until read. `request()` opens Floti's secret dialog. `key` may also be a ref or a getter, and the state follows it when it changes. |
 
 Each subscription ends with the `setup()` or `effectScope()` it was made in.
@@ -372,7 +372,7 @@ Vue 3.3 or later is needed.
 
 ```powershell
 npm run build
-npx helm-plugin validate
+npx floti-plugin validate
 ```
 
 ```

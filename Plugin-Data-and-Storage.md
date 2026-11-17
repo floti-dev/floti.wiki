@@ -183,7 +183,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const id = process.env.HELM_PLUGIN_ID
+const id = process.env.FLOTI_PLUGIN_ID
 const data = process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share')
 const file = process.env.NOTES_DB || join(data, id, `${id}.db`)
 

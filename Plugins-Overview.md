@@ -1,6 +1,6 @@
 # Plugins
 
-A Floti plugin is a folder on your computer with a `helm-plugin.json` manifest
+A Floti plugin is a folder on your computer with a `floti-plugin.json` manifest
 at its root, some ordinary web pages beside it and, if it needs one, a
 background module. You register the folder in **Settings > Plugins**. Floti
 reads the manifest, serves the folder on an origin of its own,
@@ -37,8 +37,8 @@ seeing sessions.
 
 ## How a plugin runs
 
-1. Floti reads `helm-plugin.json` and checks it with the same validator the
-   `helm-plugin validate` command uses. A plugin that fails is listed in
+1. Floti reads `floti-plugin.json` and checks it with the same validator the
+   `floti-plugin validate` command uses. A plugin that fails is listed in
    Settings with the reason and gets no surfaces.
 2. Each page is served at `floti-plugin://<id>/<path>`. Before the page's own
    code, Floti injects two things at the top of its `<head>`: the bridge
@@ -58,9 +58,7 @@ folder and runs its background, programs and service. Its panels and tabs can
 be drawn in a Floti window on another computer.
 
 The bridge and the stylesheet come from the running Floti, so a plugin never
-ships a copy of either. The manifest's `apiVersion` says which version of the
-plugin API the plugin was written for. This wiki is written for version 2;
-[API versions](Plugin-API-Versions) covers version 1.
+ships a copy of either.
 
 ## The trust and sandbox model
 
@@ -121,10 +119,10 @@ computers, the page shows one host's plugins at a time, with a switch at the
 top to pick the host. A remote host's plugins join the rail beside this PC's.
 
 **Add a plugin.** Press **Add folder** and choose the folder that holds
-`helm-plugin.json`; on another computer's host, type the folder's path there.
+`floti-plugin.json`; on another computer's host, type the folder's path there.
 Floti reads it straight away. If the manifest is valid, its rail icon appears;
 if not, the plugin is listed as **Not loaded** with the reason. Floti refuses a
-folder with no `helm-plugin.json` in it. A second folder whose plugin has the
+folder with no `floti-plugin.json` in it. A second folder whose plugin has the
 same `id` as one already loaded is listed as **Not loaded**, with the folder
 that holds the id.
 

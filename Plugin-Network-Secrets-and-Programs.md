@@ -295,16 +295,16 @@ Floti gives the process, in its environment:
 
 | Variable | Value |
 |---|---|
-| `HELM_SERVICE_PORT` | A free port. Listen on it, on `127.0.0.1`. |
-| `HELM_SERVICE_TOKEN` | A random token, new each time the service starts. |
-| `HELM_PLUGIN_ID` | The plugin's id. |
+| `FLOTI_SERVICE_PORT` | A free port. Listen on it, on `127.0.0.1`. |
+| `FLOTI_SERVICE_TOKEN` | A random token, new each time the service starts. |
+| `FLOTI_PLUGIN_ID` | The plugin's id. |
 
 plus the user's environment (filtered as for programs) and the manifest's
 `env`. Its working directory is the plugin folder.
 
 - It has **20 seconds** to start listening. A service that is not listening by
   then is stopped and counted as a crash.
-- **Every request from Floti carries the token** in the `Helm-Service-Token`
+- **Every request from Floti carries the token** in the `Floti-Service-Token`
   header. Answer anything without it with 401. A plugin cannot set that header
   itself.
 
@@ -312,12 +312,12 @@ plus the user's environment (filtered as for programs) and the manifest's
 // service/main.mjs
 import { createServer } from 'node:http'
 
-const port = Number(process.env.HELM_SERVICE_PORT)
-const token = process.env.HELM_SERVICE_TOKEN
+const port = Number(process.env.FLOTI_SERVICE_PORT)
+const token = process.env.FLOTI_SERVICE_TOKEN
 const started = Date.now()
 
 createServer((req, res) => {
-  if (req.headers['helm-service-token'] !== token) {
+  if (req.headers['floti-service-token'] !== token) {
     res.writeHead(401).end()
     return
   }

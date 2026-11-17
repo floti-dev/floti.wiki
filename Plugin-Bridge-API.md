@@ -15,8 +15,8 @@ manifest declares.
 | Member | Returns | What it does |
 |---|---|---|
 | [`apiVersion`](#apiversion) | `2` | The bridge version. |
-| [`context`](#context) | `HelmContext` | Where this page is running. |
-| [`theme`](#theme) | `HelmTheme` | The current theme. |
+| [`context`](#context) | `FlotiContext` | Where this page is running. |
+| [`theme`](#theme) | `FlotiTheme` | The current theme. |
 | [`visible`](#visible) | `boolean` | Whether the surface is on screen. |
 | [`onHostComputer`](#onhostcomputer) | `boolean` | Whether the page is drawn on the computer the plugin runs on. |
 | [`fetch(input, init?)`](#fetch) | `Promise<Response>` | A request, sent by Floti. |
@@ -45,7 +45,7 @@ with `unavailable`.
 ### context
 
 ```ts
-interface HelmContext {
+interface FlotiContext {
   plugin: string                 // the plugin's id
   surface: 'panel' | 'tab' | 'background'
   name: string                   // the panel's or tab's key; 'background' for the background
@@ -64,7 +64,7 @@ if (floti.context.surface === 'tab') showItem(floti.context.params.id)
 ### theme
 
 ```ts
-interface HelmTheme {
+interface FlotiTheme {
   kind: 'dark' | 'light'
   tokens: Record<ThemeTokenName, string>  // bg, surface, fg, accent, ..., and the palette, hue-blue to hue-violet
   radius: number                          // the corner radius setting, in pixels
@@ -72,7 +72,7 @@ interface HelmTheme {
 }
 ```
 
-The same values are on the page as CSS variables (`--helm-fg`, `--helm-radius`
+The same values are on the page as CSS variables (`--floti-fg`, `--floti-radius`
 and so on), kept current without a reload. Read `floti.theme` from code that
 needs the values themselves, such as a canvas chart. See
 [Styling and React](Plugin-Styling-and-React#the-theme).
@@ -428,7 +428,7 @@ cancellation and every failure are in
 ### on
 
 ```ts
-on<K extends keyof HelmEvents>(event: K, listener: (data: HelmEvents[K]) => void): () => void
+on<K extends keyof FlotiEvents>(event: K, listener: (data: FlotiEvents[K]) => void): () => void
 ```
 
 Subscribes to an event and returns the function that unsubscribes. A listener
@@ -439,7 +439,7 @@ own. An event name that does not exist is accepted and never fires.
 
 | Event | Data | Sent to | When |
 |---|---|---|---|
-| `theme` | `HelmTheme` | panels and tabs | The user changed the theme, corner radius or density. The CSS variables have already changed when it fires. |
+| `theme` | `FlotiTheme` | panels and tabs | The user changed the theme, corner radius or density. The CSS variables have already changed when it fires. |
 | `visibility` | `boolean` | panels and tabs | The surface came on screen or went off it. Fires only on a change. |
 | `settings` | `Record<string, SettingValue>` | every page and the background | The user changed one of the plugin's settings. Carries every value, as `settings.get()` would. |
 | `secrets` | `Record<string, 'ready' \| 'missing'>` | every page and the background, in a plugin that declares secrets | A secret was stored, changed or removed in Floti. Carries the state of every key the manifest declares; it can fire when none of yours changed. |
@@ -459,7 +459,7 @@ recent.
 
 ## Errors
 
-A call that fails rejects with an `Error` whose `name` is `HelmError` in a
+A call that fails rejects with an `Error` whose `name` is `FlotiError` in a
 page (`FlotiError` in a background module), whose `message` is a sentence
 saying what went wrong, and whose `code` says why. Test the `code`:
 
@@ -499,7 +499,7 @@ try {
 
 A cancelled call rejects with a `DOMException` named `AbortError`, as `fetch`
 does: when you abort a `fetch` through its signal, and when Floti ends a call
-because its page or plugin went away. `HelmErrorCode` lists `aborted`, but a
+because its page or plugin went away. `FlotiErrorCode` lists `aborted`, but a
 page receives that case as an `AbortError`.
 
 ```js
@@ -540,7 +540,7 @@ what needs a window:
 A listener, a timer or a promise nobody awaited that throws is written to the
 plugin's log in Settings, and the module carries on. What else the module has,
 what it may import and what stops it are in
-[Plugin surfaces](Plugin-Surfaces#background-page).
+[Plugin surfaces](Plugin-Surfaces#background).
 
 ## Lifecycle
 
@@ -613,11 +613,11 @@ import type {
   ExecResult,
   FlotiBackground,
   FlotiBridge,
-  HelmContext,
-  HelmError,
-  HelmErrorCode,
-  HelmEvents,
-  HelmTheme,
+  FlotiContext,
+  FlotiError,
+  FlotiErrorCode,
+  FlotiEvents,
+  FlotiTheme,
   PluginManifest,
   PluginSession,
   SecretState,

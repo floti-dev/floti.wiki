@@ -25,7 +25,7 @@ Install gh before you start Floti. If you install it later, sign out of Windows 
 
 ```
 pull-requests\
-├── helm-plugin.json    the manifest: surfaces, settings, and gh as the one program
+├── floti-plugin.json    the manifest: surfaces, settings, and gh as the one program
 ├── icon.svg            the rail icon
 ├── background\
 │   └── main.js         checks on a timer, sets the badge and the status bar item
@@ -48,7 +48,7 @@ Make a folder for the plugin, for example `C:\Users\you\floti-plugins\pull-reque
 
 ## Step 2: The manifest
 
-**`helm-plugin.json`**
+**`floti-plugin.json`**
 
 ```json
 {
@@ -704,7 +704,7 @@ export function el(tag, className = '', text = '') {
 }
 
 /**
- * A mark in one of Floti's tones: `helm-state`, `helm-chip` or `helm-dot`.
+ * A mark in one of Floti's tones: `floti-state`, `floti-chip` or `floti-dot`.
  *
  * @param {string} className
  * @param {string} text
@@ -724,7 +724,7 @@ export function mark(className, text, tone) {
 export function button(label, onClick, variant = '') {
   const node = document.createElement('button')
   node.type = 'button'
-  node.className = 'helm-button'
+  node.className = 'floti-button'
   if (variant !== '') node.dataset.variant = variant
   node.textContent = label
   node.addEventListener('click', () => void onClick())
@@ -739,10 +739,10 @@ export function button(label, onClick, variant = '') {
  * @param {HTMLElement[]} actions
  */
 export function empty(title, text, ...actions) {
-  const box = el('div', 'helm-empty')
-  box.append(el('p', 'helm-empty-title', title), el('p', 'helm-empty-text', text))
+  const box = el('div', 'floti-empty')
+  box.append(el('p', 'floti-empty-title', title), el('p', 'floti-empty-text', text))
   if (actions.length > 0) {
-    const row = el('div', 'helm-empty-actions')
+    const row = el('div', 'floti-empty-actions')
     row.append(...actions)
     box.append(row)
   }
@@ -803,9 +803,9 @@ function render() {
     else parts.push(retry ? empty(title, text, button('Try again', refresh)) : empty(title, text))
   }
   if (fetchedAt === null) {
-    if (problem === null) parts.push(el('p', 'helm-meta pad', 'Asking gh for your pull requests…'))
+    if (problem === null) parts.push(el('p', 'floti-meta pad', 'Asking gh for your pull requests…'))
   } else if (pulls.length > 0) {
-    const list = el('ul', 'helm-list')
+    const list = el('ul', 'floti-list')
     list.append(...pulls.map(row))
     parts.push(list)
   } else if (problem === null) {
@@ -822,11 +822,11 @@ function row(pull) {
   if (pull.isDraft) details.push('draft')
 
   const text = el('span', 'grow')
-  text.append(el('span', 'line', pull.title), el('span', 'helm-meta line', details.join(' · ')))
-  const open = el('button', 'helm-row pull')
+  text.append(el('span', 'line', pull.title), el('span', 'floti-meta line', details.join(' · ')))
+  const open = el('button', 'floti-row pull')
   open.setAttribute('type', 'button')
   open.title = pull.title
-  open.append(mark('helm-dot', '', pull.isDraft ? '' : 'accent'), text)
+  open.append(mark('floti-dot', '', pull.isDraft ? '' : 'accent'), text)
   open.addEventListener('click', () => {
     void floti.tabs.open('pr', { repo, number: pull.number }, { title: tabTitle(pull.number, pull.title) })
   })
@@ -844,9 +844,9 @@ function row(pull) {
  */
 function notice(title, text) {
   const head = el('p', 'notice-title')
-  head.append(mark('helm-dot', '', 'warn'), el('span', '', title))
+  head.append(mark('floti-dot', '', 'warn'), el('span', '', title))
   const box = el('div', 'notice')
-  box.append(head, el('p', 'helm-meta', text))
+  box.append(head, el('p', 'floti-meta', text))
   return box
 }
 
@@ -857,7 +857,7 @@ function notice(title, text) {
 function footer(fetchedAt, count) {
   const when = snapshot.checking ? 'Checking…' : `Updated ${ago(fetchedAt)}`
   const cap = count === LIST_LIMIT ? ` · the ${String(LIST_LIMIT)} most recently updated` : ''
-  return el('p', 'helm-meta pad footer', when + cap)
+  return el('p', 'floti-meta pad footer', when + cap)
 }
 
 function refresh() {
@@ -915,14 +915,14 @@ const repo = String(floti.context.params.repo ?? '')
 const number = Number(floti.context.params.number)
 const root = document.body.appendChild(el('main', 'page'))
 /** Where the buttons report what they did. */
-const note = el('p', 'helm-meta')
+const note = el('p', 'floti-meta')
 
 async function load() {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !Number.isInteger(number)) {
     root.replaceChildren(empty('Not a pull request', 'This tab was opened without a repository and a number.'))
     return
   }
-  root.replaceChildren(el('p', 'helm-meta', 'Loading…'))
+  root.replaceChildren(el('p', 'floti-meta', 'Loading…'))
   try {
     const pull = await viewPullRequest(repo, number)
     floti.surface.setTitle(tabTitle(pull.number, pull.title))
@@ -957,41 +957,41 @@ function render(pull) {
   const changes = `+${String(pull.additions)} -${String(pull.deletions)} in ${plural(pull.changedFiles, 'file')}`
   note.textContent = ''
   root.replaceChildren(
-    el('p', 'helm-meta helm-mono', `${repo} #${String(pull.number)}`),
+    el('p', 'floti-meta floti-mono', `${repo} #${String(pull.number)}`),
     el('h1', '', pull.title),
     facts,
-    el('p', 'helm-meta', `${pull.author.login} · ${pull.headRefName} into ${pull.baseRefName} · ${changes}`),
+    el('p', 'floti-meta', `${pull.author.login} · ${pull.headRefName} into ${pull.baseRefName} · ${changes}`),
     actions,
     note,
-    el('hr', 'helm-rule'),
-    el('p', 'helm-caps', 'Description'),
+    el('hr', 'floti-rule'),
+    el('p', 'floti-caps', 'Description'),
     // Plain text, not rendered markdown: anyone can write a description, and
     // text set through textContent cannot run.
-    pull.body.trim() === '' ? el('p', 'helm-meta', 'No description provided.') : el('div', 'body', pull.body)
+    pull.body.trim() === '' ? el('p', 'floti-meta', 'No description provided.') : el('div', 'body', pull.body)
   )
 }
 
 /** @param {import('./gh.js').PullRequestDetail} pull */
 function stateMark(pull) {
-  if (pull.state === 'MERGED') return mark('helm-state', 'Merged', 'accent')
-  if (pull.state === 'CLOSED') return mark('helm-state', 'Closed', 'danger')
-  return pull.isDraft ? mark('helm-state', 'Draft', '') : mark('helm-state', 'Open', 'success')
+  if (pull.state === 'MERGED') return mark('floti-state', 'Merged', 'accent')
+  if (pull.state === 'CLOSED') return mark('floti-state', 'Closed', 'danger')
+  return pull.isDraft ? mark('floti-state', 'Draft', '') : mark('floti-state', 'Open', 'success')
 }
 
 /** @param {import('./gh.js').Check[]} rollup */
 function checksMark(rollup) {
   const { total, failing, pending } = countChecks(rollup)
-  if (total === 0) return mark('helm-chip', 'No checks', '')
-  if (failing > 0) return mark('helm-chip', `${String(failing)} of ${plural(total, 'check')} failing`, 'danger')
-  if (pending > 0) return mark('helm-chip', `${String(pending)} of ${plural(total, 'check')} pending`, 'warn')
-  return mark('helm-chip', `${plural(total, 'check')} passed`, 'success')
+  if (total === 0) return mark('floti-chip', 'No checks', '')
+  if (failing > 0) return mark('floti-chip', `${String(failing)} of ${plural(total, 'check')} failing`, 'danger')
+  if (pending > 0) return mark('floti-chip', `${String(pending)} of ${plural(total, 'check')} pending`, 'warn')
+  return mark('floti-chip', `${plural(total, 'check')} passed`, 'success')
 }
 
 /** @param {import('./gh.js').PullRequestDetail['reviewDecision']} decision */
 function reviewMark(decision) {
-  if (decision === 'APPROVED') return mark('helm-chip', 'Approved', 'success')
-  if (decision === 'CHANGES_REQUESTED') return mark('helm-chip', 'Changes requested', 'danger')
-  if (decision === 'REVIEW_REQUIRED') return mark('helm-chip', 'Review required', 'warn')
+  if (decision === 'APPROVED') return mark('floti-chip', 'Approved', 'success')
+  if (decision === 'CHANGES_REQUESTED') return mark('floti-chip', 'Changes requested', 'danger')
+  if (decision === 'REVIEW_REQUIRED') return mark('floti-chip', 'Review required', 'warn')
   return null
 }
 
@@ -1062,7 +1062,7 @@ void load()
 /*
  * Layout only. Colours, type, buttons, rows and marks are Floti's: its
  * primitives stylesheet is on the page before this one, and the theme is on
- * <html> as --helm-* variables that change when the user changes theme.
+ * <html> as --floti-* variables that change when the user changes theme.
  */
 
 p,
@@ -1091,7 +1091,7 @@ h1 {
   align-items: flex-start;
 }
 
-.pull > .helm-dot {
+.pull > .floti-dot {
   margin-top: calc((1lh - 6px) / 2);
 }
 
@@ -1114,8 +1114,8 @@ h1 {
   gap: 2px;
   margin: 8px 8px 0;
   padding: 8px 10px;
-  border: 1px solid var(--helm-border);
-  border-radius: var(--helm-radius);
+  border: 1px solid var(--floti-border);
+  border-radius: var(--floti-radius);
 }
 
 .notice-title {
@@ -1149,10 +1149,10 @@ h1 {
 
 .body {
   padding: 10px 12px;
-  border: 1px solid var(--helm-border);
-  border-radius: var(--helm-radius);
-  background: var(--helm-surface-sunken);
-  font-family: var(--helm-font-sans);
+  border: 1px solid var(--floti-border);
+  border-radius: var(--floti-radius);
+  background: var(--floti-surface-sunken);
+  font-family: var(--floti-font-sans);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1163,15 +1163,15 @@ That is all the CSS. What this plugin takes from Floti:
 
 | from Floti | used for |
 | --- | --- |
-| `helm-list`, `helm-row` | the panel's list and its rows |
-| `helm-dot` with `data-tone` | the mark on each row and on the notice |
-| `helm-meta` | second lines, the footer, the notes under the buttons |
-| `helm-state` | Open, Draft, Merged or Closed: the single word that is a pull request's status |
-| `helm-chip` with `data-tone` | the checks and the review decision |
-| `helm-button` with `data-variant="primary"` or `"ghost"` | the tab's buttons |
-| `helm-empty` and its parts | every empty and error state |
-| `helm-rule`, `helm-caps`, `helm-mono` | the divider, the Description label, the repository line |
-| `--helm-border`, `--helm-radius`, `--helm-surface-sunken`, `--helm-font-sans` | the description box and the notice |
+| `floti-list`, `floti-row` | the panel's list and its rows |
+| `floti-dot` with `data-tone` | the mark on each row and on the notice |
+| `floti-meta` | second lines, the footer, the notes under the buttons |
+| `floti-state` | Open, Draft, Merged or Closed: the single word that is a pull request's status |
+| `floti-chip` with `data-tone` | the checks and the review decision |
+| `floti-button` with `data-variant="primary"` or `"ghost"` | the tab's buttons |
+| `floti-empty` and its parts | every empty and error state |
+| `floti-rule`, `floti-caps`, `floti-mono` | the divider, the Description label, the repository line |
+| `--floti-border`, `--floti-radius`, `--floti-surface-sunken`, `--floti-font-sans` | the description box and the notice |
 
 Floti's primitives are in a CSS layer, so any rule in `style.css` wins over them. More in [Styling and React](Plugin-Styling-and-React).
 
@@ -1243,7 +1243,7 @@ npx tsc -p jsconfig.json
 npx tsc -p background/jsconfig.json
 ```
 
-No output means no errors. With the SDK installed, `"$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json"` at the top of `helm-plugin.json` gives your editor completion for the manifest.
+No output means no errors. With the SDK installed, `"$schema": "./node_modules/@floti-dev/plugin-sdk/floti-plugin.schema.json"` at the top of `floti-plugin.json` gives your editor completion for the manifest.
 
 If something does not appear where you expect it, see [Debugging](Plugin-Debugging).
 

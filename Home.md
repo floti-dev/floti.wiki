@@ -43,14 +43,11 @@ configuration into it.
 
 **Writing a plugin**
 
-Plugins are written against plugin API version 2.
-
 - [Plugins overview](Plugins-Overview) - what a plugin is, and what it may and
   may not do
 - [Quick start](Plugin-Quick-Start) - from an empty folder to a panel in Floti
-- [API versions](Plugin-API-Versions) - what a plugin's `apiVersion` decides
 - [Manifest reference](Plugin-Manifest-Reference) - every field of
-  `helm-plugin.json`
+  `floti-plugin.json`
 - [Surfaces](Plugin-Surfaces) - rail and panels, tabs and pages in one tab,
   the background, status bar, badge and commands
 - [Bridge API](Plugin-Bridge-API) - `window.floti`, member by member
