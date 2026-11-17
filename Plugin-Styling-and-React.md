@@ -1,30 +1,30 @@
 # Plugin styling and React
 
-A plugin can look like part of Helm without copying any of it. Helm injects
+A plugin can look like part of Floti without copying any of it. Floti injects
 its own stylesheet of controls into every plugin page and keeps the page's
 colours in step with the theme, live. This page covers that stylesheet, the
 theme variables, Tailwind, the React hooks in the SDK, and a complete React
-and TypeScript build that works with Helm.
+and TypeScript build that works with Floti.
 
 ## The injected stylesheet
 
-Every HTML page Helm serves gets `<link rel="stylesheet" href="/__helm/helm.css">`
+Every HTML page Floti serves gets `<link rel="stylesheet" href="/__helm/helm.css">`
 as the first thing in its `<head>`, before your own styles. It gives the page:
 
 - **A base**: `body` with no margin, on the panel's own background
-  (`--helm-surface`), in Helm's text colour and font at 13px, with
+  (`--helm-surface`), in Floti's text colour and font at 13px, with
   `box-sizing: border-box` everywhere, the accent as the focus ring, themed
-  scrollbars, and `<select>` menus drawn like Helm's.
-- **Primitives**: classes for Helm's controls, listed [below](#the-primitives).
+  scrollbars, and `<select>` menus drawn like Floti's.
+- **Primitives**: classes for Floti's controls, listed [below](#the-primitives).
 - **The theme** as CSS variables on `<html>`, rewritten in place when the user
   changes it.
 
-Your page sits inside one of Helm's islands, so its `body` already is the
+Your page sits inside one of Floti's islands, so its `body` already is the
 island. Do not draw a card, border or shadow around the whole page.
 
 ### Your CSS wins
 
-All of Helm's rules are in a CSS layer named `helm`, so **any unlayered CSS in
+All of Floti's rules are in a CSS layer named `helm`, so **any unlayered CSS in
 your plugin beats them, whatever its specificity**. To restyle a primitive,
 write ordinary CSS:
 
@@ -64,10 +64,11 @@ again on every change, with no reload:
 | `--helm-accent-soft`, `--helm-accent-soft-hover` | A soft accent fill for a selected row, and its hover. |
 | `--helm-accent-text` | Text in the accent colour, readable on the surface. |
 | `--helm-success`, `--helm-warn`, `--helm-danger` | Status colours. |
+| `--helm-hue-<name>` | The eight hues of the [categorical palette](#the-categorical-palette): `blue`, `teal`, `green`, `amber`, `orange`, `red`, `pink` and `violet`. |
 | `--helm-radius` | The user's corner radius setting, in pixels. |
 | `--helm-radius-well` | One pixel rounder, for controls. |
 | `--helm-row-y`, `--helm-line` | Row padding and line height, which follow the density setting. |
-| `--helm-font-sans`, `--helm-font-mono` | Helm's two font stacks. |
+| `--helm-font-sans`, `--helm-font-mono` | Floti's two font stacks. |
 | `data-theme="dark"` or `"light"` | The kind of theme on screen. |
 | `class="dark"` | Present for a dark theme, for `dark:` styles. |
 | `data-density="comfortable"` or `"compact"` | The density setting. |
@@ -87,29 +88,48 @@ again on every change, with no reload:
 }
 ```
 
-Use the variables, not colours of your own. Users run Helm's built-in themes
+Use the variables, not colours of your own. Users run Floti's built-in themes
 and [custom themes](Custom-Themes), and in one of the built-in dark themes the
 canvas is lighter than the islands, so a plugin that hard-codes a palette or
 assumes "lighter means raised" looks wrong somewhere.
 
+### The categorical palette
+
+The eight `--helm-hue-<name>` colours are for telling apart things of one kind
+that have no order or status: projects, tags, the series of a chart. Never use
+one for a status (that is `data-tone`), a selection or emphasis.
+
+Store the hue's name (`"blue"`, typed as `PaletteHue`), never a colour value,
+and draw it with `data-hue` on a primitive or with `var(--helm-hue-<name>)`.
+That way it is the right shade in every theme, including the ones users write.
+A hue is never a filled area, and never the only thing telling two items
+apart: give them different names too.
+
+```html
+<span class="helm-tag" data-hue="blue">Website</span>
+<span class="helm-dot" data-hue="orange"></span>
+```
+
 ### Reading it from code
 
-`helm.theme` holds the same values for code that needs them, such as drawing
+`floti.theme` holds the same values for code that needs them, such as drawing
 on a canvas:
 
 ```js
 function drawChart(canvas, values) {
-  const { tokens } = helm.theme
+  const { tokens } = floti.theme
   const context = canvas.getContext('2d')
   context.clearRect(0, 0, canvas.width, canvas.height)
   context.fillStyle = tokens.accent
   values.forEach((value, index) => context.fillRect(index * 12, canvas.height - value, 8, value))
 }
 
-helm.on('theme', () => drawChart(canvas, values))
+floti.on('theme', () => drawChart(canvas, values))
 ```
 
-The `theme` event fires after the variables have changed.
+`tokens` has every colour above by the same name, without the `--helm-`
+prefix (`accent`, `fg-muted`, `hue-blue`). The `theme` event fires after the
+variables have changed.
 
 ## The primitives
 
@@ -117,12 +137,12 @@ The `theme` event fires after the variables have changed.
 |---|---|
 | `helm-button` | A 28px button. `data-variant="primary"` is outlined in the accent (never filled), `"ghost"` has no border, `"danger"` is in the danger colour. |
 | `helm-icon-button` | A 24px square icon button. `aria-pressed="true"` for a toggle that is on. An `<svg>` inside is sized for you. |
-| `helm-input`, `helm-select`, `helm-textarea` | Fields in Helm's sunken well. `aria-invalid="true"` marks one wrong. |
+| `helm-input`, `helm-select`, `helm-textarea` | Fields in Floti's sunken well. `aria-invalid="true"` marks one wrong. |
 | `helm-list`, `helm-row` | A list and its rows at the density's height. `aria-selected="true"` or `aria-current` marks the chosen row with the soft accent and a 2px bar. A `<button>` or `<a>` row fills the width. |
-| `helm-chip` | A borderless count or status, carried by its colour. `data-tone="accent"`, `"success"`, `"warn"` or `"danger"`. |
+| `helm-chip` | A borderless count or status, carried by its colour. `data-tone="accent"`, `"success"`, `"warn"` or `"danger"`, or `data-hue="<name>"` for a palette hue. |
 | `helm-state` | The one outlined pill: a single word that is a thing's whole status. Takes `data-tone`. |
-| `helm-dot` | A 6px dot. Takes `data-tone`. |
-| `helm-tag` | A hairline pill. `data-tone="accent"` for a kind. |
+| `helm-dot` | A 6px dot. Takes `data-tone`, or `data-hue`. |
+| `helm-tag` | A hairline pill. `data-tone="accent"` for a kind. `data-hue="<name>"` makes a palette tag: the hue's tint behind its text, with no border. |
 | `helm-bar` | A row of controls along the top of a page, with a hairline under it. |
 | `helm-rule` | A divider that fades at its ends. Use it on an `<hr>`. |
 | `helm-caps` | The small capitals label over a section. |
@@ -174,9 +194,10 @@ All of them together:
 </div>
 ```
 
-The primitives already follow Helm's design rules: the accent never fills an
-area, there are no shadows, no text is heavier than medium (500), and machine
-data is in the mono font. If you style your own controls, keep to the same.
+The primitives already follow Floti's design rules: the accent never fills an
+area, there are no shadows, no text is heavier than medium (500) except the
+small capitals of `helm-caps` (600), and machine data is in the mono font. If
+you style your own controls, keep to the same.
 
 ### What the page's policy allows
 
@@ -190,7 +211,7 @@ data is in the mono font. If you style your own controls, keep to the same.
 ## Tailwind
 
 The primitives' layer is declared as `theme, base, helm, components,
-utilities`, Tailwind's own layer names with `helm` slotted in. Because Helm's
+utilities`, Tailwind's own layer names with `helm` slotted in. Because Floti's
 stylesheet comes first, that order holds when your Tailwind CSS loads:
 
 - Tailwind's reset (`base`) sits under the primitives, so it does not undo
@@ -198,13 +219,13 @@ stylesheet comes first, that order holds when your Tailwind CSS loads:
 - Tailwind's utilities sit over them, so `class="helm-button px-4"` gets the
   padding.
 
-To give Tailwind Helm's colours, map them in your CSS. With Tailwind's Vite
+To give Tailwind Floti's colours, map them in your CSS. With Tailwind's Vite
 plugin:
 
 ```css
 @import 'tailwindcss';
 
-/* Helm's theme as Tailwind colours, so `text-fg-muted` follows the theme. */
+/* Floti's theme as Tailwind colours, so `text-fg-muted` follows the theme. */
 @theme inline {
   --color-bg: var(--helm-bg);
   --color-surface: var(--helm-surface);
@@ -222,11 +243,19 @@ plugin:
   --color-success: var(--helm-success);
   --color-warn: var(--helm-warn);
   --color-danger: var(--helm-danger);
+  --color-hue-blue: var(--helm-hue-blue);
+  --color-hue-teal: var(--helm-hue-teal);
+  --color-hue-green: var(--helm-hue-green);
+  --color-hue-amber: var(--helm-hue-amber);
+  --color-hue-orange: var(--helm-hue-orange);
+  --color-hue-red: var(--helm-hue-red);
+  --color-hue-pink: var(--helm-hue-pink);
+  --color-hue-violet: var(--helm-hue-violet);
   --radius-helm: var(--helm-radius);
   --font-mono: var(--helm-font-mono);
 }
 
-/* `dark:` follows Helm's theme rather than the system's. */
+/* `dark:` follows Floti's theme rather than the system's. */
 @custom-variant dark (&:where(.dark, .dark *));
 ```
 
@@ -237,14 +266,16 @@ plugin:
 
 ## React
 
-`@coledtaylor/helm-plugin-sdk/react` has five hooks over the bridge, built on the SDK's
+`@floti-dev/plugin-sdk/react` has five hooks over the bridge, built on the SDK's
 [stores](Plugin-Frameworks#the-stores): however many components use one, the
-value is read once and listened for once. React is an optional peer dependency
-of the SDK; nothing else in it needs React. For Svelte, Vue and other
-frameworks, see [Frameworks](Plugin-Frameworks).
+value is read once and listened for once. The hooks find whichever bridge the
+page has, `window.floti` or a version 1 page's `window.helm`, so a component
+that uses them works at either [API version](Plugin-API-Versions). React 18 or
+later is an optional peer dependency of the SDK; nothing else in it needs
+React. For Svelte, Vue and other frameworks, see [Frameworks](Plugin-Frameworks).
 
 ```tsx
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@coledtaylor/helm-plugin-sdk/react'
+import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret } from '@floti-dev/plugin-sdk/react'
 ```
 
 | Hook | Returns | Behaviour |
@@ -253,11 +284,11 @@ import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible, useSecret 
 | `useHelmSettings()` | `Record<string, SettingValue> \| null` | `null` until the settings are read, then kept current by the `settings` event. |
 | `useHelmTheme()` | `HelmTheme` | The theme, re-rendering when it changes. The CSS variables are already on the page; this is for code that needs the values. |
 | `useHelmVisible()` | `boolean` | Whether the surface is on screen, re-rendering when it changes. Poll only while it is true. |
-| `useSecret(key)` | `[state, request]` | `state` is `'ready'`, `'missing'`, or `null` until read, and follows the `secrets` event. `request()` opens Helm's secret dialog and updates `state` when it closes. |
+| `useSecret(key)` | `[state, request]` | `state` is `'ready'`, `'missing'`, or `null` until read, and follows the `secrets` event. `request()` opens Floti's secret dialog and updates `state` when it closes. |
 
 ```tsx
 import { useEffect, useState, type JSX } from 'react'
-import { useHelmEvent, useHelmSettings, useHelmVisible, useSecret } from '@coledtaylor/helm-plugin-sdk/react'
+import { useHelmEvent, useHelmSettings, useHelmVisible, useSecret } from '@floti-dev/plugin-sdk/react'
 
 interface Run {
   id: string
@@ -279,7 +310,7 @@ export function Runs(): JSX.Element {
   useEffect(() => {
     if (settings === null || token !== 'ready' || !visible) return undefined
     let live = true
-    void helm
+    void floti
       .fetch(`${String(settings['server'])}/api/runs`, { headers: { authorization: 'Bearer {{ci-token}}' } })
       .then((response) => response.json() as Promise<Run[]>)
       .then((next) => {
@@ -294,7 +325,7 @@ export function Runs(): JSX.Element {
     return (
       <div className="helm-empty">
         <p className="helm-empty-title">Add a token</p>
-        <p className="helm-empty-text">Helm keeps it; this page never sees it.</p>
+        <p className="helm-empty-text">Floti keeps it; this page never sees it.</p>
         <div className="helm-empty-actions">
           <button type="button" className="helm-button" data-variant="primary" onClick={() => void requestToken()}>
             Add token
@@ -307,7 +338,7 @@ export function Runs(): JSX.Element {
     <ul className="helm-list">
       {runs.map((run) => (
         <li key={run.id}>
-          <button type="button" className="helm-row" onClick={() => void helm.tabs.open('run', { id: run.id }, { title: run.name })}>
+          <button type="button" className="helm-row" onClick={() => void floti.tabs.open('run', { id: run.id }, { title: run.name })}>
             {run.name} <span className="helm-meta">{run.status}</span>
           </button>
         </li>
@@ -317,10 +348,10 @@ export function Runs(): JSX.Element {
 }
 ```
 
-The hooks throw `window.helm is missing: this page is not being served by
-Helm` when used anywhere else, such as a page opened straight from disk or
-from a dev server in a browser. Plugin pages only run inside Helm; build them
-and let Helm load the output.
+The hooks throw `window.floti and window.helm are both missing: this page is
+not being served by Floti` when used anywhere else, such as a page opened
+straight from disk or from a dev server in a browser. Plugin pages only run
+inside Floti; build them and let Floti load the output.
 
 ## A React and TypeScript setup
 
@@ -339,7 +370,7 @@ notes-board/
 │   ├── styles.css
 │   ├── panels/main.html, main.tsx
 │   └── tabs/note.html, note.tsx
-└── dist/               what Helm loads, written by the build
+└── dist/               what Floti loads, written by the build
 ```
 
 ### Install
@@ -359,10 +390,10 @@ Create `package.json`:
 }
 ```
 
-Then install the tools and the SDK:
+Then install the tools and the SDK, with Node 22 or later:
 
 ```powershell
-npm install --save-dev vite @vitejs/plugin-react react react-dom typescript @types/react @types/react-dom @coledtaylor/helm-plugin-sdk
+npm install --save-dev vite @vitejs/plugin-react react react-dom typescript @types/react @types/react-dom @floti-dev/plugin-sdk
 ```
 
 ### helm-plugin.json
@@ -371,8 +402,8 @@ The manifest names the built pages in `dist/`, never the sources.
 
 ```json
 {
-  "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json",
-  "apiVersion": 1,
+  "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json",
+  "apiVersion": 2,
   "id": "notes-board",
   "name": "Notes board",
   "version": "0.1.0",
@@ -405,7 +436,7 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Helm serves the folder at helm-plugin://<id>/.
+  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [react()],
   build: {
@@ -421,10 +452,10 @@ export default defineConfig({
 })
 ```
 
-Two lines matter for Helm:
+Two lines matter for Floti:
 
-- **`base: './'`** keeps every asset URL relative. Helm serves the plugin at
-  `helm-plugin://<id>/`, and a root-relative `/assets/...` would point at the
+- **`base: './'`** keeps every asset URL relative. Floti serves the plugin at
+  `floti-plugin://<id>/`, and a root-relative `/assets/...` would point at the
   wrong place.
 - **One `input` per page** the manifest names. `src/panels/main.html` is built
   to `dist/panels/main.html`, which is what the manifest points at.
@@ -445,14 +476,20 @@ policy requires. Do not use plugins that inject one.
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "@coledtaylor/helm-plugin-sdk/global"]
+    "types": ["vite/client", "@floti-dev/plugin-sdk/global"]
   },
   "include": ["src"]
 }
 ```
 
-`@coledtaylor/helm-plugin-sdk/global` in `types` declares `window.helm` and the global
-`helm` with their full types.
+`@floti-dev/plugin-sdk/global` in `types` declares `window.floti` and the
+global `floti` with their full types. It declares `window.helm` and `helm`
+too, for version 1 pages, but a version 2 page only has `floti`.
+
+This plugin has no background. A version 2 background module is not a page,
+and its `floti` has types of its own, so keep it out of this `tsconfig.json`
+and check it with a second one, as [API versions](Plugin-API-Versions#5-typescript)
+shows.
 
 ### src/notes.ts
 
@@ -463,9 +500,10 @@ export interface Note {
   body: string
 }
 
-/** Every page of the plugin shares one origin, so one channel name reaches them all. */
-export const CHANNEL = 'notes-board'
 const KEY = 'notes'
+
+/** Every page of the plugin hears this channel, wherever it is drawn. */
+export const notesChannel = new BroadcastChannel('notes-board')
 
 export function loadNotes(): Note[] {
   try {
@@ -478,14 +516,19 @@ export function loadNotes(): Note[] {
 
 export function saveNotes(notes: Note[]): void {
   localStorage.setItem(KEY, JSON.stringify(notes))
-  new BroadcastChannel(CHANNEL).postMessage('changed')
+  // The notes themselves, not a signal to read storage again: each computer
+  // that draws the plugin keeps browser storage of its own.
+  notesChannel.postMessage(notes)
 }
 ```
+
+See [Data and storage](Plugin-Data-and-Storage#messages-between-surfaces) for
+what a message may carry and where it goes.
 
 ### src/styles.css
 
 ```css
-/* Layout only: colours, type and controls come from Helm's primitives. */
+/* Layout only: colours, type and controls come from Floti's primitives. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -535,8 +578,8 @@ h1 {
 ```tsx
 import { StrictMode, useEffect, useState, type JSX } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@coledtaylor/helm-plugin-sdk/react'
-import { CHANNEL, loadNotes, saveNotes, type Note } from '../notes'
+import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@floti-dev/plugin-sdk/react'
+import { loadNotes, notesChannel, saveNotes, type Note } from '../notes'
 import '../styles.css'
 
 function Panel(): JSX.Element {
@@ -545,11 +588,11 @@ function Panel(): JSX.Element {
   const visible = useHelmVisible()
   const [notes, setNotes] = useState<Note[]>(loadNotes)
 
-  // Another page of this plugin changed the notes: read them again.
+  // Another page of this plugin saved the notes.
   useEffect(() => {
-    const channel = new BroadcastChannel(CHANNEL)
-    channel.onmessage = () => setNotes(loadNotes())
-    return () => channel.close()
+    const apply = (event: MessageEvent<Note[]>): void => setNotes(event.data)
+    notesChannel.addEventListener('message', apply)
+    return () => notesChannel.removeEventListener('message', apply)
   }, [])
 
   // The + in the panel header.
@@ -559,7 +602,7 @@ function Panel(): JSX.Element {
     const next = [...notes, note]
     saveNotes(next)
     setNotes(next)
-    void helm.tabs.open('note', { id: note.id }, { title: note.title })
+    void floti.tabs.open('note', { id: note.id }, { title: note.title })
   })
 
   const compact = settings?.['compact'] === true
@@ -571,7 +614,7 @@ function Panel(): JSX.Element {
             <button
               type="button"
               className="helm-row"
-              onClick={() => void helm.tabs.open('note', { id: note.id }, { title: note.title })}
+              onClick={() => void floti.tabs.open('note', { id: note.id }, { title: note.title })}
             >
               {note.title}
             </button>
@@ -618,13 +661,13 @@ import { loadNotes, saveNotes } from '../notes'
 import '../styles.css'
 
 function NoteTab(): JSX.Element {
-  const id = helm.context.params['id']
+  const id = floti.context.params['id']
   const [notes, setNotes] = useState(loadNotes)
   const note = notes.find((candidate) => candidate.id === id)
 
   // The tab strip shows the note's title rather than the manifest's "Note".
   useEffect(() => {
-    if (note !== undefined) helm.surface.setTitle(note.title)
+    if (note !== undefined) floti.surface.setTitle(note.title)
   }, [note])
 
   if (note === undefined) return <p className="helm-meta page">This note was deleted.</p>
@@ -668,18 +711,18 @@ npx helm-plugin validate
 ```
 
 ```
-Notes board (notes-board): Helm would load it.
+Notes board (notes-board): Floti would load it.
 ```
 
 Add the folder in **Settings > Plugins**, then leave `npm run watch` running
-while you work. Helm watches `dist/` (the folder the manifest's pages are in)
-and reloads the plugin once after each build. Editing `src/` does nothing
-until the build writes `dist/`.
+while you work. Floti watches the folders the manifest's pages are in, under
+`dist/`, and reloads the plugin once after each build. Editing `src/` does
+nothing until the build writes `dist/`.
 
 A module script's top-level variables are its own, so in TypeScript and
-bundled code `const helm = ...` would not collide with the global the way it
+bundled code `const floti = ...` would not collide with the global the way it
 does in a classic script. You do not need it anyway: with the global types,
-`helm` is typed everywhere.
+`floti` is typed everywhere.
 
 ## TypeScript without a bundler
 
@@ -693,16 +736,20 @@ installed, add a `jsconfig.json` with the SDK's global types:
     "strict": false,
     "noEmit": true,
     "lib": ["ES2023", "DOM"],
-    "types": ["@coledtaylor/helm-plugin-sdk/global"]
+    "types": ["@floti-dev/plugin-sdk/global"]
   },
   "include": ["pages"]
 }
 ```
 
 Your editor, or `npx tsc -p jsconfig.json`, then flags a wrong bridge call
-such as `helm.badge.set('three')` or `helm.on('nope', ...)`. `checkJs` checks
+such as `floti.badge.set('three')` or `floti.on('nope', ...)`. `checkJs` checks
 the rest of your code too, so expect it to ask about things like
 `document.getElementById` returning a plain `HTMLElement`.
 
-The manifest's own type is `PluginManifest`, exported from `@coledtaylor/helm-plugin-sdk`
+`include` names only `pages`. A background module in `background/` is checked
+apart from the pages, with `"lib": ["ES2023", "WebWorker"]` and
+`"types": ["@floti-dev/plugin-sdk/background"]` in a config of its own.
+
+The manifest's own type is `PluginManifest`, exported from `@floti-dev/plugin-sdk`
 alongside every bridge type; see [Bridge API](Plugin-Bridge-API#typescript).

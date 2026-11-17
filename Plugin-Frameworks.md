@@ -1,19 +1,21 @@
 # Plugin frameworks
 
-A plugin page is a web page Helm serves, so any framework that builds one
-works, or none. The SDK has helpers that keep Helm's state current in a page:
+A plugin page is a web page Floti serves, so any framework that builds one
+works, or none. The SDK has helpers that keep Floti's state current in a page:
 stores that work anywhere, and Vue composables and React hooks built on them.
 Svelte needs nothing extra, because the stores already are Svelte stores.
 
 | You use | Import from |
 |---|---|
-| Svelte | `@coledtaylor/helm-plugin-sdk/stores` |
-| Vue | `@coledtaylor/helm-plugin-sdk/vue` |
-| React | `@coledtaylor/helm-plugin-sdk/react`, see [Styling and React](Plugin-Styling-and-React#react) |
-| Anything else, or no framework | `@coledtaylor/helm-plugin-sdk/stores` |
+| Svelte | `@floti-dev/plugin-sdk/stores` |
+| Vue | `@floti-dev/plugin-sdk/vue` |
+| React | `@floti-dev/plugin-sdk/react`, see [Styling and React](Plugin-Styling-and-React#react) |
+| Anything else, or no framework | `@floti-dev/plugin-sdk/stores` |
 
-The stores and the Vue composables are in SDK 1.1.0 and later. In a plugin
-that already has the SDK, `npm update @coledtaylor/helm-plugin-sdk` brings them.
+The helpers find whichever bridge the page has: `window.floti` in a version 2
+page, `window.helm` in a version 1 page. Code that uses them is the same at
+both [API versions](Plugin-API-Versions); only direct calls to the bridge are
+written `floti.` or `helm.`.
 
 ## The stores
 
@@ -22,14 +24,14 @@ that already has the SDK, `npm update @coledtaylor/helm-plugin-sdk` brings them.
 | `theme` | The current `HelmTheme`. The CSS variables are already on the page; this is for code that needs the values. |
 | `visible` | Whether the surface is on screen. Poll only while it is true. |
 | `settings` | Every setting's value: `null` until read, then kept current by the `settings` event. |
-| `secret(key)` | A declared secret's state, `'ready'` or `'missing'`: `null` until read, then kept current by the `secrets` event. Its `request()` opens Helm's secret dialog and resolves with the state once it closes. The same key always gives the same store. |
+| `secret(key)` | A declared secret's state, `'ready'` or `'missing'`: `null` until read, then kept current by the `secrets` event. Its `request()` opens Floti's secret dialog and resolves with the state once it closes. The same key always gives the same store. |
 
 A store's `subscribe(run)` calls `run` with the value at once and again on
 every change, and returns the function that unsubscribes. `current` is the
 value now, for code that reads it once.
 
 ```js
-import { settings } from '@coledtaylor/helm-plugin-sdk/stores'
+import { settings } from '@floti-dev/plugin-sdk/stores'
 
 const stop = settings.subscribe((values) => {
   if (values !== null) render(values)
@@ -41,20 +43,20 @@ When the last subscriber leaves, the store forgets the value, and the next one
 starts again from `null`: nothing kept the old value current in between.
 
 `command` and `action` are events, not state, so they have no store.
-`helm.on(event, listener)` already returns the function that unsubscribes,
+`floti.on(event, listener)` already returns the function that unsubscribes,
 which is what every framework's cleanup takes.
 
-The stores read nothing until something subscribes. Subscribing outside Helm,
+The stores read nothing until something subscribes. Subscribing outside Floti,
 such as on a page opened straight from disk or from a dev server in a
-browser, throws `window.helm is missing: this page is not being served by
-Helm`. Build the pages and let Helm load the output.
+browser, throws `window.floti and window.helm are both missing: this page is
+not being served by Floti`. Build the pages and let Floti load the output.
 
 ## The example
 
 The two setups below build the same plugin: a panel listing notes, with a +
 in its header that adds one, a **Compact list** setting, and a line saying
 which theme is on and whether the panel is on screen. Each builds with Vite
-into `dist/`, passes `helm-plugin validate`, and runs in Helm as shown.
+into `dist/`, passes `helm-plugin validate`, and runs in Floti as shown.
 
 ```
 svelte-notes/
@@ -66,7 +68,7 @@ svelte-notes/
 │   ├── notes.js
 │   ├── styles.css
 │   └── panels/main.html, main.js, Panel.svelte
-└── dist/               what Helm loads, written by the build
+└── dist/               what Floti loads, written by the build
 ```
 
 The Vue plugin is the same folder with `Panel.vue` in place of
@@ -93,8 +95,8 @@ plugin's says `vue-notes` and `Vue notes` where this one says Svelte.
 
 ```json
 {
-  "$schema": "./node_modules/@coledtaylor/helm-plugin-sdk/helm-plugin.schema.json",
-  "apiVersion": 1,
+  "$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json",
+  "apiVersion": 2,
   "id": "svelte-notes",
   "name": "Svelte notes",
   "version": "0.1.0",
@@ -116,9 +118,10 @@ plugin's says `vue-notes` and `Vue notes` where this one says Svelte.
 ### src/notes.js
 
 ```js
-/** Every page of the plugin shares one origin, so one channel name reaches them all. */
-export const CHANNEL = 'notes'
 const KEY = 'notes'
+
+/** Every page of the plugin hears this channel, wherever it is drawn. */
+export const notesChannel = new BroadcastChannel('notes')
 
 export function loadNotes() {
   try {
@@ -131,14 +134,19 @@ export function loadNotes() {
 
 export function saveNotes(notes) {
   localStorage.setItem(KEY, JSON.stringify(notes))
-  new BroadcastChannel(CHANNEL).postMessage('changed')
+  // The notes themselves, not a signal to read storage again: each computer
+  // that draws the plugin keeps browser storage of its own.
+  notesChannel.postMessage(notes)
 }
 ```
+
+See [Data and storage](Plugin-Data-and-Storage#messages-between-surfaces) for
+what a message may carry and where it goes.
 
 ### src/styles.css
 
 ```css
-/* Layout only: colours, type and controls come from Helm's primitives. */
+/* Layout only: colours, type and controls come from Floti's primitives. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -173,10 +181,10 @@ export function saveNotes(notes) {
 
 ## Svelte
 
-Install the tools and the SDK:
+Install the tools and the SDK, with Node 22 or later:
 
 ```powershell
-npm install --save-dev vite @sveltejs/vite-plugin-svelte svelte @coledtaylor/helm-plugin-sdk
+npm install --save-dev vite @sveltejs/vite-plugin-svelte svelte @floti-dev/plugin-sdk
 ```
 
 ### vite.config.js
@@ -190,7 +198,7 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Helm serves the folder at helm-plugin://<id>/.
+  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [svelte()],
   build: {
@@ -203,7 +211,7 @@ export default defineConfig({
 })
 ```
 
-**`base: './'`** and **one `input` per page** are what Helm needs from any
+**`base: './'`** and **one `input` per page** are what Floti needs from any
 Vite setup; [the React setup](Plugin-Styling-and-React#viteconfigts) says why.
 
 ### src/panels/main.js
@@ -223,25 +231,25 @@ The stores are read with `$`, as any Svelte store is:
 ```svelte
 <script>
   import { onMount } from 'svelte'
-  import { settings, theme, visible } from '@coledtaylor/helm-plugin-sdk/stores'
-  import { CHANNEL, loadNotes, saveNotes } from '../notes.js'
+  import { settings, theme, visible } from '@floti-dev/plugin-sdk/stores'
+  import { loadNotes, notesChannel, saveNotes } from '../notes.js'
 
   let notes = $state(loadNotes())
 
   onMount(() => {
-    // Another page of this plugin changed the notes: read them again.
-    const channel = new BroadcastChannel(CHANNEL)
-    channel.onmessage = () => (notes = loadNotes())
+    // Another page of this plugin saved the notes.
+    const apply = (event) => (notes = event.data)
+    notesChannel.addEventListener('message', apply)
 
     // The + in the panel header.
-    const off = helm.on('action', ({ id }) => {
+    const off = floti.on('action', ({ id }) => {
       if (id !== 'add') return
       notes = [...notes, { id: crypto.randomUUID(), title: `Note ${notes.length + 1}` }]
       saveNotes(notes)
     })
 
     return () => {
-      channel.close()
+      notesChannel.removeEventListener('message', apply)
       off()
     }
   })
@@ -264,7 +272,7 @@ it:
 
 ```svelte
 <script>
-  import { secret } from '@coledtaylor/helm-plugin-sdk/stores'
+  import { secret } from '@floti-dev/plugin-sdk/stores'
 
   const token = secret('ci-token')
 </script>
@@ -279,10 +287,10 @@ it:
 
 ## Vue
 
-Install the tools and the SDK:
+Install the tools and the SDK, with Node 22 or later:
 
 ```powershell
-npm install --save-dev vite @vitejs/plugin-vue vue @coledtaylor/helm-plugin-sdk
+npm install --save-dev vite @vitejs/plugin-vue vue @floti-dev/plugin-sdk
 ```
 
 ### vite.config.js
@@ -298,7 +306,7 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   root: src,
-  // Relative asset URLs: Helm serves the folder at helm-plugin://<id>/.
+  // Relative asset URLs: Floti serves the folder at floti-plugin://<id>/.
   base: './',
   plugins: [vue()],
   build: {
@@ -326,20 +334,20 @@ createApp(Panel).mount('#root')
 ```vue
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
-import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@coledtaylor/helm-plugin-sdk/vue'
-import { CHANNEL, loadNotes, saveNotes } from '../notes.js'
+import { useHelmEvent, useHelmSettings, useHelmTheme, useHelmVisible } from '@floti-dev/plugin-sdk/vue'
+import { loadNotes, notesChannel, saveNotes } from '../notes.js'
 
 const settings = useHelmSettings()
 const theme = useHelmTheme()
 const visible = useHelmVisible()
 const notes = ref(loadNotes())
 
-// Another page of this plugin changed the notes: read them again.
-const channel = new BroadcastChannel(CHANNEL)
-channel.onmessage = () => {
-  notes.value = loadNotes()
+// Another page of this plugin saved the notes.
+const apply = (event) => {
+  notes.value = event.data
 }
-onBeforeUnmount(() => channel.close())
+notesChannel.addEventListener('message', apply)
+onBeforeUnmount(() => notesChannel.removeEventListener('message', apply))
 
 // The + in the panel header.
 useHelmEvent('action', ({ id }) => {
@@ -369,7 +377,7 @@ useHelmEvent('action', ({ id }) => {
 | `useHelmSettings()` | a ref of `Record<string, SettingValue> \| null` | `null` until the settings are read, then kept current. |
 | `useHelmTheme()` | a ref of `HelmTheme` | The theme, kept current. |
 | `useHelmVisible()` | a ref of `boolean` | Whether the surface is on screen. |
-| `useSecret(key)` | `[state, request]` | `state` is a ref of `'ready'`, `'missing'`, or `null` until read. `request()` opens Helm's secret dialog. `key` may also be a ref or a getter, and the state follows it when it changes. |
+| `useSecret(key)` | `[state, request]` | `state` is a ref of `'ready'`, `'missing'`, or `null` until read. `request()` opens Floti's secret dialog. `key` may also be a ref or a getter, and the state follows it when it changes. |
 
 Each subscription ends with the `setup()` or `effectScope()` it was made in.
 Vue 3.3 or later is needed.
@@ -382,11 +390,11 @@ npx helm-plugin validate
 ```
 
 ```
-Svelte notes (svelte-notes): Helm would load it.
+Svelte notes (svelte-notes): Floti would load it.
 ```
 
 Add the folder in **Settings > Plugins**, then leave `npm run watch` running
-while you work. Helm reloads the plugin once after each build writes `dist/`.
+while you work. Floti reloads the plugin once after each build writes `dist/`.
 
 ## Other frameworks
 
