@@ -1,6 +1,6 @@
 # Guide: a pull request plugin
 
-Helm does not include a pull request view. This guide builds one as a plugin, on top of your own `gh` CLI. When you finish you will have:
+Floti does not include a pull request view. This guide builds one as a plugin, on top of your own `gh` CLI. When you finish you will have:
 
 - a rail button with a badge counting your open pull requests,
 - a sidebar panel that lists them, most recently updated first,
@@ -9,17 +9,17 @@ Helm does not include a pull request view. This guide builds one as a plugin, on
 - a status bar item, and a settings page for what to show, which repositories, how often to check, and the review prompt,
 - a plain sentence, never a blank panel, when `gh` is missing, signed out, offline or slow.
 
-Everything goes through `gh`. Helm never sees a GitHub token: `gh` owns your sign-in, and the plugin only runs it. The plugin is plain HTML and JavaScript with nothing to build.
+Everything goes through `gh`. Floti never sees a GitHub token: `gh` owns your sign-in, and the plugin only runs it. The plugin is plain HTML and JavaScript with nothing to build.
 
 If you have not made a plugin before, read [Plugin quick start](Plugin-Quick-Start) first. This guide explains each part as it uses it and links the reference pages for the rest.
 
 ## Before you start
 
 - **gh**, installed from [cli.github.com](https://cli.github.com) and signed in. Run `gh auth login` in a terminal, then `gh auth status` to confirm.
-- **Helm**, with Settings > Plugins.
-- Optional, for the checks in step 10: Node.js, which fetches the plugin SDK from npm. See [Plugin quick start](Plugin-Quick-Start).
+- **Floti**, with Settings > Plugins.
+- Optional, for the checks in step 10: Node.js 22 or later, which fetches the plugin SDK from npm. See [Plugin quick start](Plugin-Quick-Start).
 
-Install gh before you start Helm, or restart Helm after installing it. Helm finds programs on the `PATH` it started with.
+Install gh before you start Floti. Floti's host runs a plugin's programs, and it finds them on the `PATH` it had when it started. The host keeps running when you close Floti, so if you install gh later, sign out of Windows and back in to start the host again with the new `PATH`.
 
 ## How it fits together
 
@@ -27,25 +27,26 @@ Install gh before you start Helm, or restart Helm after installing it. Helm find
 pull-requests\
 ├── helm-plugin.json    the manifest: surfaces, settings, and gh as the one program
 ├── icon.svg            the rail icon
+├── background\
+│   └── main.js         checks on a timer, sets the badge and the status bar item
 └── pages\
     ├── gh.js           every gh command the plugin runs, and what gh's answers mean
-    ├── store.js        the latest list, shared between the pages
+    ├── store.js        the latest list, passed between the background and the panel
     ├── dom.js          small DOM helpers
-    ├── background.*    checks on a timer, sets the badge and the status bar item
     ├── panel.*         the rail panel: the list
     ├── pr.*            the tab for one pull request
-    └── style.css       layout only; colours and controls are Helm's
+    └── style.css       layout only; colours and controls are Floti's
 ```
 
-The background page is the only page that lists pull requests. It runs `gh search prs` on a timer, sets the badge and the status bar item, and publishes the result. The panel draws what it published. A tab runs `gh pr view` for its own pull request when it opens.
+The background is the only part that lists pull requests. It runs `gh search prs` on a timer, sets the badge and the status bar item, and sends the result to the panel. The panel draws what it sent. A tab runs `gh pr view` for its own pull request when it opens.
 
-The pages are ES modules (`<script type="module">`). A plugin page may load scripts from its own origin, so `import` between the files works with no bundler.
+The pages are ES modules (`<script type="module">`). A plugin page may load scripts from its own origin, so `import` between the files works with no bundler. The background is an ES module too, with no page around it: Floti's host runs it on its own. It may import only the plugin's own files, by relative path, which is how it uses `gh.js` and `store.js`.
 
 ## Step 1: Create the folder
 
-Make a folder for the plugin, for example `C:\Users\you\helm-plugins\pull-requests`, with a `pages` folder inside it.
+Make a folder for the plugin, for example `C:\Users\you\floti-plugins\pull-requests`, with a `background` folder and a `pages` folder inside it.
 
-Keep the pages in `pages\` rather than at the root. Helm watches the folders the manifest's pages live in and reloads the plugin a moment after a file there changes.
+Keep the code in folders rather than at the root. Floti watches the manifest and the top folder of each file the manifest names, and reloads the plugin a moment after a file there changes. `gh.js` and `store.js` sit in `pages\` beside the pages, so a change to them reloads the plugin too.
 
 ## Step 2: The manifest
 
@@ -53,7 +54,7 @@ Keep the pages in `pages\` rather than at the root. Helm watches the folders the
 
 ```json
 {
-  "apiVersion": 1,
+  "apiVersion": 2,
   "id": "pull-requests",
   "name": "Pull requests",
   "version": "1.0.0",
@@ -70,7 +71,7 @@ Keep the pages in `pages\` rather than at the root. Helm watches the folders the
   "tabs": {
     "pr": { "title": "Pull request", "entry": "pages/pr.html" }
   },
-  "background": "pages/background.html",
+  "background": "background/main.js",
   "commands": [{ "id": "refresh", "title": "Refresh pull requests" }],
   "settings": [
     {
@@ -114,12 +115,13 @@ Keep the pages in `pages\` rather than at the root. Helm watches the folders the
 
 What each part does:
 
-- **`exec`** declares the one program the plugin may run. `"gh": "gh"` means the page calls it `gh` and Helm finds `gh` on `PATH`. A page can run only the programs named here, by their key, never by a path. A plugin with `exec` is marked in Settings as one that runs programs on this computer, because what it runs runs with your rights.
-- **`rail`** and **`panels.list`**: a rail button that opens the `list` panel. Helm draws the panel's header, including the **Refresh** action, and delivers a press to the page as an `action` event.
+- **`apiVersion`**: `2`. Pages get the bridge as `floti`, on the origin `floti-plugin://pull-requests/`, and the background is an ES module. [API versions](Plugin-API-Versions) compares the two versions.
+- **`exec`** declares the one program the plugin may run. `"gh": "gh"` means the plugin calls it `gh` and Floti finds `gh` on `PATH`. The plugin can run only the programs named here, by their key, never by a path. A plugin with `exec` is marked in Settings as one that runs programs on this computer, because what it runs runs with your rights.
+- **`rail`** and **`panels.list`**: a rail button that opens the `list` panel. Floti draws the panel's header, including the **Refresh** action, and delivers a press to the page as an `action` event.
 - **`tabs.pr`**: the tab for one pull request. The panel opens it with parameters that name the pull request.
-- **`background`**: a page with no surface that runs while the plugin is on.
-- **`commands`**: **Refresh pull requests** in the command palette (Ctrl+Shift+P). It has no `tab`, so Helm delivers it to the background page as a `command` event.
-- **`settings`**: Helm draws these in Settings > Plugins > Pull requests. Pages read them with `helm.settings.get()`. A setting you have not changed reads as its `default`, or `null` when it has none.
+- **`background`**: `background/main.js`, the module that runs while the plugin is on, whether or not any of its pages are open.
+- **`commands`**: **Refresh pull requests** in the command palette (Ctrl+Shift+P). It has no `tab`, so Floti delivers it to the background as a `command` event.
+- **`settings`**: Floti draws these in Settings > Plugins > Pull requests. The background and the pages read them with `floti.settings.get()`. A setting you have not changed reads as its `default`, or `null` when it has none.
 
 There is no `network` and no `secrets`. The plugin never makes a request itself; gh does, with its own sign-in, so the plugin needs no origins and holds no token.
 
@@ -133,19 +135,19 @@ Every field is described in [Manifest reference](Plugin-Manifest-Reference).
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10M18 17V9a3 3 0 0 0-3-3h-4M13 4l-2 2 2 2"/></svg>
 ```
 
-Helm draws the icon as a mask, so only its shape matters and it takes the rail's own colours. It must be an `.svg` or `.png` of 64 KB at most.
+Floti draws the icon as a mask, so only its shape matters and it takes the rail's own colours. It must be an `.svg` or `.png` of 64 KB at most.
 
 ## Step 4: Run gh
 
-`pages/gh.js` is the only file that calls `helm.exec`. The other pages ask it for data and get either the data or a `GhError` that says what went wrong.
+`pages/gh.js` is the only file that calls `floti.exec`. The background and the tab ask it for data and get either the data or a `GhError` that says what went wrong.
 
 **`pages/gh.js`**
 
 ```js
-// Every gh command the plugin runs, and what gh's answers mean. The pages
-// import from here; none of them calls helm.exec itself.
+// Every gh command the plugin runs, and what gh's answers mean. The
+// background and the tab import from here; neither calls floti.exec itself.
 
-/** How long one gh call may take before Helm stops it. */
+/** How long one gh call may take before Floti stops it. */
 const TIMEOUT_MS = 30_000
 
 /** The most pull requests one search returns. */
@@ -190,7 +192,7 @@ const SIGNED_OUT_MARKERS = ['gh auth login', 'bad credentials', 'http 401']
  * @typedef {{ kind: ProblemKind, detail: string }} Problem
  */
 
-/** Thrown when gh could not answer. `problem` is plain data, so it can be stored. */
+/** Thrown when gh could not answer. `problem` is plain data, so it can be sent to the panel. */
 export class GhError extends Error {
   /** @param {Problem} problem */
   constructor(problem) {
@@ -209,7 +211,7 @@ export class GhError extends Error {
 export async function gh(args) {
   let result
   try {
-    result = await helm.exec('gh', args, { timeoutMs: TIMEOUT_MS })
+    result = await floti.exec('gh', args, { timeoutMs: TIMEOUT_MS })
   } catch (error) {
     // A rejection means gh never ran. `not-found`: it is not on PATH.
     if (error instanceof Error && 'code' in error && error.code === 'not-found') {
@@ -267,7 +269,7 @@ function parse(stdout) {
 const SCOPES = ['involves', 'author', 'review-requested', 'all']
 
 /**
- * The values `helm.settings.get()` returns, read into the shape the code uses.
+ * The values `floti.settings.get()` returns, read into the shape the code uses.
  * A setting the user has not changed reads as its default, or null.
  *
  * @param {Record<string, string | number | boolean | null>} values
@@ -354,8 +356,8 @@ export async function viewPullRequest(repo, number) {
 }
 
 /**
- * Opens the pull request in the default browser, through gh. (helm.open would
- * open it in Helm's Browser tab instead.)
+ * Opens the pull request in the default browser of the plugin's computer,
+ * through gh. (floti.open would open it in Floti's Browser tab instead.)
  *
  * @param {string} repo
  * @param {number} number
@@ -397,7 +399,7 @@ export function describe(problem) {
     case 'missing':
       return {
         title: 'GitHub CLI not found',
-        text: 'Install gh from cli.github.com, then restart Helm so it sees the new PATH.',
+        text: 'Install gh from cli.github.com, then sign out of Windows and back in so Floti sees the new PATH.',
         status: 'gh not found',
         retry: false
       }
@@ -442,7 +444,7 @@ export function describe(problem) {
 }
 
 /**
- * A tab title for a pull request. Helm takes up to 120 characters.
+ * A tab title for a pull request. Floti takes up to 120 characters.
  *
  * @param {number} number
  * @param {string} title
@@ -453,18 +455,17 @@ export function tabTitle(number, title) {
 }
 ```
 
-### What helm.exec does
+### What floti.exec does
 
-`helm.exec('gh', args, { timeoutMs })` runs the program the manifest calls `gh`:
+`floti.exec('gh', args, { timeoutMs })` runs the program the manifest calls `gh`. The background and a page call it the same way:
 
 - **No shell.** The arguments reach gh as an array. Text from Settings is an argument, never a command.
-- **In the plugin folder**, with your environment. A page cannot point a program at another directory, which is why the plugin uses only commands that need no checkout. See [Limits and caveats](#limits-and-caveats).
+- **On the plugin's computer, in the plugin folder**, with your environment. A plugin cannot point a program at another directory, which is why the plugin uses only commands that need no checkout. See [Limits and caveats](#limits-and-caveats).
 - **A non-zero exit is an answer, not an error.** The promise resolves with `{ exitCode, stdout, stderr, timedOut }` whatever gh's exit code is.
-- **It rejects only when the program could not run**: `not-found` when gh is not on `PATH` or could not be started, `not-declared` for a name the manifest does not list, `invalid` for arguments that are not strings, and `unavailable` when the plugin is being turned off or already has 8 programs running.
-- **Timeouts.** `timeoutMs` defaults to 60 seconds and may be at most 10 minutes. When it runs out, Helm stops gh and everything it started and resolves with `timedOut: true` and `exitCode: null`. This plugin allows 30 seconds.
-- Output is limited to 16 MB per stream.
+- **It rejects only when the program could not run or answered with too much**: `not-found` when gh is not on `PATH` or could not be started, `not-declared` for a name the manifest does not list, `invalid` for arguments that are not strings or for more than 16 MB on either output stream, and `unavailable` when the plugin is being turned off or already has 8 programs running.
+- **Timeouts.** `timeoutMs` defaults to 60 seconds and may be at most 10 minutes. When it runs out, Floti stops gh and everything it started and resolves with `timedOut: true` and `exitCode: null`. This plugin allows 30 seconds.
 
-What gh prints comes back to your page and nowhere else. It does not appear in the plugin's log in Settings, so an error the plugin does not recognise is shown as gh's own first line of stderr.
+What gh prints comes back to the code that called `floti.exec` and nowhere else. It does not appear in the plugin's log in Settings, so an error the plugin does not recognise is shown as gh's own first line of stderr.
 
 More in [Network, secrets and programs](Plugin-Network-Secrets-and-Programs).
 
@@ -478,7 +479,7 @@ gh search prs --state=open --sort=updated --limit=100 --json=number,title,url,re
 
 `--involves=@me` becomes `--author=@me` or `--review-requested=@me` depending on **Show**, and is left out for "Every open pull request". There is one `--repo=` for each entry in **Repositories**.
 
-Why search: a plugin cannot see the projects Helm knows about, and its programs run in its own folder, so anything that reads the repository from the current directory is out. `gh pr list -R octo-org/widgets` would work without a checkout too, but it takes one repository per call. `gh search prs` covers every repository you can see, or the ones you name, in one request.
+Why search: a plugin cannot see the projects Floti knows about, and its programs run in its own folder, so anything that reads the repository from the current directory is out. `gh pr list -R octo-org/widgets` would work without a checkout too, but it takes one repository per call. `gh search prs` covers every repository you can see, or the ones you name, in one request.
 
 Each value is passed as `--flag=value`, so a repository name typed into Settings can never be read as a flag.
 
@@ -522,7 +523,7 @@ A trimmed example of what `gh pr view` prints:
 
 | what happened | how it shows up | what the plugin says |
 | --- | --- | --- |
-| gh is not installed | `helm.exec` rejects with `code: 'not-found'` | GitHub CLI not found. Install gh from cli.github.com, then restart Helm so it sees the new PATH. |
+| gh is not installed | `floti.exec` rejects with `code: 'not-found'` | GitHub CLI not found. Install gh from cli.github.com, then sign out of Windows and back in so Floti sees the new PATH. |
 | gh is not signed in | exit code 4, and stderr tells you to run `gh auth login` | gh is not signed in. Run gh auth login in a terminal, then try again. |
 | the sign-in was revoked or expired | a non-zero exit with `HTTP 401: Bad credentials` | the same |
 | no connection | exit code 1, with `error connecting to api.github.com` or a `dial tcp` line | Cannot reach GitHub. Check your connection. |
@@ -535,16 +536,15 @@ Two rules sit behind the table:
 - **Offline is checked before signed out.** Signing in again does not fix a dropped connection, so the plugin never tells you to run `gh auth login` when the problem is the network. For the same reason it does not ask `gh auth status` whether you are signed in: with no connection, that command can report a good sign-in as invalid. The failed command's own error is the better evidence.
 - **The remedy is a sentence, not an action.** `gh auth login` is interactive and the sign-in is yours. The plugin names the command and leaves it to you.
 
-## Step 5: Share the list between pages
+## Step 5: Share the list with the panel
 
 **`pages/store.js`**
 
 ```js
-// The latest list, shared by every page of the plugin. They all run on the
-// plugin's one origin, so they see the same localStorage and the same
-// BroadcastChannel. The background page writes; the panel reads.
+// The latest list, passed between the background and the pages on one
+// BroadcastChannel. The background keeps it and sends it; the panel asks for
+// it when it opens, and draws each one that arrives.
 
-const KEY = 'snapshot'
 const channel = new BroadcastChannel('pull-requests')
 
 /**
@@ -552,27 +552,24 @@ const channel = new BroadcastChannel('pull-requests')
  * @property {import('./gh.js').PullRequest[]} pulls  the last list gh returned
  * @property {number | null} fetchedAt  when it returned, in ms; null before the first time
  * @property {import('./gh.js').Problem | null} problem  why the latest check failed, if it did
+ * @property {boolean} checking  whether a check is running now
  */
 
 /**
- * The last snapshot stored, for a page that has just opened.
+ * What a page has before the background answers, and what the background
+ * starts from.
  *
- * @returns {Snapshot}
+ * @type {Snapshot}
  */
-export function readSnapshot() {
-  const stored = localStorage.getItem(KEY)
-  return stored === null ? { pulls: [], fetchedAt: null, problem: null } : JSON.parse(stored)
-}
+export const NO_SNAPSHOT = { pulls: [], fetchedAt: null, problem: null, checking: false }
 
 /**
- * Stores the snapshot and sends it to the pages that are open. It travels in
- * the message itself: another page's localStorage can lag behind a message,
- * so a page that read storage when the message arrived could draw the old list.
+ * Sends the snapshot to the pages that are open. It travels in the message
+ * itself: the background has no storage a page could read it from.
  *
  * @param {Snapshot} snapshot
  */
 export function publishSnapshot(snapshot) {
-  localStorage.setItem(KEY, JSON.stringify(snapshot))
   channel.postMessage({ type: 'snapshot', snapshot })
 }
 
@@ -583,7 +580,19 @@ export function onSnapshot(listener) {
   })
 }
 
-/** Asks the background page to check now. */
+/** Asks the background for the snapshot it has, for a page that has just opened. */
+export function requestSnapshot() {
+  channel.postMessage({ type: 'send-snapshot' })
+}
+
+/** @param {() => void} listener */
+export function onSnapshotRequest(listener) {
+  channel.addEventListener('message', (event) => {
+    if (event.data.type === 'send-snapshot') listener()
+  })
+}
+
+/** Asks the background to check now. */
 export function requestCheck() {
   channel.postMessage({ type: 'check' })
 }
@@ -596,105 +605,107 @@ export function onCheckRequest(listener) {
 }
 ```
 
-Every page of a plugin runs on one origin, `helm-plugin://pull-requests/`, so the pages share `localStorage` and `BroadcastChannel`. The background page publishes each result both ways: in the message, for the pages that are open, and in `localStorage`, for a panel that opens later.
+The background and the panel talk over one `BroadcastChannel`, named `pull-requests`. The background sends a snapshot when a check starts and again when it ends. A panel asks for one as it opens, so a panel opened between checks draws the list at once rather than waiting for the next check. Floti relays the channel through its host, so the panel's messages reach the background, and the background's reach the panel, wherever the panel is drawn.
 
-Put the data in the message rather than sending a "changed, go and read it" signal. Pages run in separate processes, and a page's view of `localStorage` can catch up after the message has already arrived. While this guide was being written, a panel that re-read storage when the message came drew the previous list.
+Put the data in the message rather than sending a "changed, go and read it" signal. A version 2 background has no `localStorage` or IndexedDB, so the snapshot lives in the background's memory and in the messages it sends, and nowhere a page could read it. When the background starts again, after a reload or a restart, it starts from an empty snapshot and checks at once.
 
-## Step 6: The background page
+A message carries plain data: objects, arrays, strings, numbers, booleans and `null`. gh's JSON is already that. A class instance such as a `GhError` cannot be sent, which is why the snapshot holds the error's `problem` rather than the error.
 
-**`pages/background.html`**
+## Step 6: The background
 
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Pull requests background</title>
-    <script type="module" src="background.js"></script>
-  </head>
-  <body></body>
-</html>
-```
-
-**`pages/background.js`**
+**`background/main.js`**
 
 ```js
-import { describe, GhError, LIST_LIMIT, listPullRequests, readSettings } from './gh.js'
-import { onCheckRequest, publishSnapshot, readSnapshot } from './store.js'
+import { describe, GhError, LIST_LIMIT, listPullRequests, readSettings } from '../pages/gh.js'
+import { NO_SNAPSHOT, onCheckRequest, onSnapshotRequest, publishSnapshot } from '../pages/store.js'
 
-// The background page runs while the plugin is on, whether or not its panel
-// is open. It is the one place the list is fetched: it checks on the interval
-// from Settings, keeps the rail badge and the status bar item current, and
-// publishes what it found for the panel.
+// The background module. Floti's host runs it while the plugin is on,
+// whether or not its panel is open. It is the one place the list is fetched:
+// it checks on the interval from Settings, keeps the rail badge and the status
+// bar item current, and sends what it found to the panel. It has no window and
+// no localStorage, so the latest list lives in `snapshot` and nowhere else.
 
-let snapshot = readSnapshot()
+/** What the status bar item counts, by the Show setting, for its tooltip. */
+const COUNTED = {
+  involves: 'Open pull requests involving you',
+  author: 'Open pull requests you opened',
+  'review-requested': 'Open pull requests waiting for your review',
+  all: 'Every open pull request in your repositories'
+}
+
+let snapshot = NO_SNAPSHOT
 let timer = 0
-let checking = false
 let again = false
 
 async function check() {
-  if (checking) {
+  if (snapshot.checking) {
     // A refresh or a settings change arrived mid-check: run once more after it.
     again = true
     return
   }
-  checking = true
-  window.clearTimeout(timer)
+  clearTimeout(timer)
+  snapshot = { ...snapshot, checking: true }
+  publishSnapshot(snapshot)
   let minutes = 5
   try {
-    const settings = readSettings(await helm.settings.get())
+    const settings = readSettings(await floti.settings.get())
     minutes = settings.interval
     await update(settings)
   } finally {
-    checking = false
-    timer = window.setTimeout(() => void check(), minutes * 60_000)
+    snapshot = { ...snapshot, checking: false }
+    timer = setTimeout(() => void check(), minutes * 60_000)
     if (again) {
       again = false
       void check()
+    } else {
+      publishSnapshot(snapshot)
     }
   }
 }
 
-/** @param {import('./gh.js').Settings} settings */
+/** @param {import('../pages/gh.js').Settings} settings */
 async function update(settings) {
   try {
     const pulls = await listPullRequests(settings)
-    snapshot = { pulls, fetchedAt: Date.now(), problem: null }
-    publishSnapshot(snapshot)
+    snapshot = { ...snapshot, pulls, fetchedAt: Date.now(), problem: null }
     const count = `${String(pulls.length)}${pulls.length === LIST_LIMIT ? '+' : ''}`
-    await helm.badge.set(pulls.length)
-    await helm.status.set({
+    await floti.badge.set(pulls.length)
+    await floti.status.set({
       text: `${count} ${pulls.length === 1 ? 'pull request' : 'pull requests'}`,
       tone: pulls.length > 0 ? 'accent' : 'neutral',
-      tooltip: `Checked at ${new Date().toLocaleTimeString()}`
+      tooltip: COUNTED[settings.scope]
     })
   } catch (error) {
     if (!(error instanceof GhError)) throw error
     // Keep the last list: it is still true about the moment it was fetched,
     // and the panel says how old it is.
     snapshot = { ...snapshot, problem: error.problem }
-    publishSnapshot(snapshot)
     const { status, text } = describe(error.problem)
-    await helm.status.set({ text: `Pull requests: ${status}`, tone: 'warn', tooltip: text })
+    await floti.status.set({ text: `Pull requests: ${status}`, tone: 'warn', tooltip: text })
   }
 }
 
-helm.on('command', ({ id }) => {
+floti.on('command', ({ id }) => {
   if (id === 'refresh') void check()
 })
-helm.on('settings', () => void check())
+floti.on('settings', () => void check())
 onCheckRequest(() => void check())
+// A panel that has just opened asks for the list rather than wait for the next check.
+onSnapshotRequest(() => publishSnapshot(snapshot))
 
 void check()
 ```
 
 - **One check at a time.** `check` never overlaps itself. A refresh or a settings change that arrives during a check runs one more check after it, so the newest settings are always used.
 - **The timer is set again after every check**, from **Check every** in Settings, so a change to the interval applies at once.
+- **The panel hears each check twice**: as it starts, with `checking: true`, which the panel shows as "Checking…", and as it ends, with the result.
 - **A failed check keeps the last list.** A list from ten minutes ago is still true about ten minutes ago, and the panel says how old it is. The status bar item turns into a warning with the reason in its tooltip, and the badge keeps the last count.
-- `helm.badge.set(0)` removes the badge, and Helm draws a count over 99 as 99+. Pressing the status bar item opens the plugin's rail panel.
-- The badge and the status bar item belong to the plugin, not to this page. If the background page crashes, Helm removes both rather than keep showing what a stopped page said, and Settings > Plugins shows that it stopped, with **Reload**.
+- `floti.badge.set(0)` removes the badge, and Floti draws a count over 99 as 99+. Pressing the status bar item opens the plugin's rail panel. Its tooltip says what is counted, from **Show**.
+- **What the module has.** The host runs it in an isolate with `floti`, `BroadcastChannel`, timers and the language's own globals. It has no DOM, `window` or `localStorage`, so it calls `setTimeout` rather than `window.setTimeout`, and keeps the latest list in a variable. The calls that need a window, such as `floti.tabs.open`, reject here; opening a tab is the panel's job.
+- **An error the code does not expect**, such as a bug in it, is written to the plugin's log in Settings, and the timer is still set for the next check.
+- The badge and the status bar item belong to the plugin, not to the background. If the background crashes, Floti removes both rather than keep showing what stopped code said, and Settings > Plugins says it stopped, with **Reload**.
 
-How the background page relates to the other surfaces: [Surfaces](Plugin-Surfaces).
+How the background relates to the other surfaces: [Surfaces](Plugin-Surfaces).
 
 ## Step 7: The panel
 
@@ -721,7 +732,7 @@ export function el(tag, className = '', text = '') {
 }
 
 /**
- * A mark in one of Helm's tones: `helm-state`, `helm-chip` or `helm-dot`.
+ * A mark in one of Floti's tones: `helm-state`, `helm-chip` or `helm-dot`.
  *
  * @param {string} className
  * @param {string} text
@@ -749,7 +760,7 @@ export function button(label, onClick, variant = '') {
 }
 
 /**
- * Helm's empty state: what is missing, one sentence, and the way on.
+ * Floti's empty state: what is missing, one sentence, and the way on.
  *
  * @param {string} title
  * @param {string} text
@@ -804,15 +815,14 @@ Everything in a pull request, its title, description and branch names, is writte
 ```js
 import { ago, button, el, empty, mark } from './dom.js'
 import { describe, LIST_LIMIT, tabTitle } from './gh.js'
-import { onSnapshot, readSnapshot, requestCheck } from './store.js'
+import { NO_SNAPSHOT, onSnapshot, requestCheck, requestSnapshot } from './store.js'
 
-// The sidebar panel. It draws what the background page last published and
-// asks it to check again; it never runs gh itself. Helm draws the header
-// above it, with the Refresh action from the manifest.
+// The sidebar panel. It draws what the background last sent and asks it to
+// check again; it never runs gh itself. Floti draws the header above it, with
+// the Refresh action from the manifest.
 
 const root = document.body.appendChild(el('main', 'panel'))
-let snapshot = readSnapshot()
-let checking = false
+let snapshot = NO_SNAPSHOT
 
 function render() {
   const { pulls, fetchedAt, problem } = snapshot
@@ -849,7 +859,7 @@ function row(pull) {
   open.title = pull.title
   open.append(mark('helm-dot', '', pull.isDraft ? '' : 'accent'), text)
   open.addEventListener('click', () => {
-    void helm.tabs.open('pr', { repo, number: pull.number }, { title: tabTitle(pull.number, pull.title) })
+    void floti.tabs.open('pr', { repo, number: pull.number }, { title: tabTitle(pull.number, pull.title) })
   })
 
   const item = el('li')
@@ -876,34 +886,37 @@ function notice(title, text) {
  * @param {number} count
  */
 function footer(fetchedAt, count) {
-  const when = checking ? 'Checking…' : `Updated ${ago(fetchedAt)}`
+  const when = snapshot.checking ? 'Checking…' : `Updated ${ago(fetchedAt)}`
   const cap = count === LIST_LIMIT ? ` · the ${String(LIST_LIMIT)} most recently updated` : ''
   return el('p', 'helm-meta pad footer', when + cap)
 }
 
 function refresh() {
-  checking = true
+  // Says so at once; the background's next snapshot confirms it.
+  snapshot = { ...snapshot, checking: true }
   requestCheck()
   render()
 }
 
-helm.on('action', ({ id }) => {
+floti.on('action', ({ id }) => {
   if (id === 'refresh') refresh()
 })
 onSnapshot((next) => {
   snapshot = next
-  checking = false
   render()
 })
+// The background has the latest list: ask for it rather than wait for the next check.
+requestSnapshot()
 // Keeps "Updated 5 min ago" and each row's age true while the panel is open.
 window.setInterval(render, 60_000)
 render()
 ```
 
 - The page has no markup of its own. `panel.js` builds a `<main>` and redraws it from the latest snapshot.
-- **Refresh** in the panel header arrives through `helm.on('action', ...)`. The panel asks the background page to check, shows "Checking…" in its footer, and redraws when the new snapshot arrives.
-- When a check fails with no list to show, the panel shows the problem with **Try again**. When there is a list, it shows the problem above the list. There is no **Try again** when gh is missing or no repositories are chosen, because only a restart or a settings change helps.
-- A row opens the `pr` tab with `{ repo, number }`. The parameters are the tab's identity: opening the same pull request again brings its tab forward instead of opening a second one, and Helm reopens the tab on the same pull request after a restart. A tab title is at most 120 characters, which `tabTitle` keeps to.
+- As it opens, the panel asks the background for the snapshot it has. Until one arrives with a list, it says "Asking gh for your pull requests…".
+- **Refresh** in the panel header arrives through `floti.on('action', ...)`. The panel asks the background to check and shows "Checking…" in its footer at once. The background's snapshots confirm it, then bring the new list.
+- When a check fails with no list to show, the panel shows the problem with **Try again**. When there is a list, it shows the problem above the list. There is no **Try again** when gh is missing or no repositories are chosen, because trying again cannot help until gh is installed or the setting changes.
+- A row opens the `pr` tab with `{ repo, number }`. The parameters are the tab's identity: opening the same pull request again brings its tab forward instead of opening a second one, and Floti reopens the tab on the same pull request after a restart. A tab title is at most 120 characters, which `tabTitle` keeps to.
 - The footer says when the list was fetched, and the redraw once a minute keeps that true.
 
 ## Step 8: The pull request tab
@@ -929,11 +942,11 @@ render()
 import { button, el, empty, mark } from './dom.js'
 import { countChecks, describe, GhError, openInBrowser, readSettings, tabTitle, viewPullRequest } from './gh.js'
 
-// One pull request, in a tab. The tab's parameters say which one, and Helm
+// One pull request, in a tab. The tab's parameters say which one, and Floti
 // keeps them with the tab, so it reopens on the same pull request.
 
-const repo = String(helm.context.params.repo ?? '')
-const number = Number(helm.context.params.number)
+const repo = String(floti.context.params.repo ?? '')
+const number = Number(floti.context.params.number)
 const root = document.body.appendChild(el('main', 'page'))
 /** Where the buttons report what they did. */
 const note = el('p', 'helm-meta')
@@ -946,7 +959,7 @@ async function load() {
   root.replaceChildren(el('p', 'helm-meta', 'Loading…'))
   try {
     const pull = await viewPullRequest(repo, number)
-    helm.surface.setTitle(tabTitle(pull.number, pull.title))
+    floti.surface.setTitle(tabTitle(pull.number, pull.title))
     render(pull)
   } catch (error) {
     if (!(error instanceof GhError)) throw error
@@ -964,9 +977,9 @@ function render(pull) {
 
   const actions = el('div', 'row')
   actions.append(
-    button('Open on GitHub', openOnGitHub, 'primary'),
+    button('Open on GitHub', () => openOnGitHub(pull.url), 'primary'),
     button('Copy review prompt', async () => {
-      const { reviewPrompt } = readSettings(await helm.settings.get())
+      const { reviewPrompt } = readSettings(await floti.settings.get())
       await copy(reviewPrompt.replaceAll('{url}', pull.url), 'Copied. Paste it into a Claude Code session.')
     }),
     button('Copy checkout command', () =>
@@ -1016,14 +1029,27 @@ function reviewMark(decision) {
   return null
 }
 
-/** gh opens the pull request in the default browser. */
-async function openOnGitHub() {
+/**
+ * gh opens the pull request in the default browser of the computer it runs
+ * on, which is the plugin's. A tab drawn in Floti on another computer opens
+ * it in Floti's Browser tab instead, on the screen in front of you.
+ *
+ * @param {string} url
+ */
+async function openOnGitHub(url) {
   try {
-    await openInBrowser(repo, number)
-    note.textContent = 'Opened in your browser.'
+    if (floti.onHostComputer) {
+      await openInBrowser(repo, number)
+      note.textContent = 'Opened in your browser.'
+    } else {
+      await floti.open(url)
+      note.textContent = 'Opened in the Browser tab.'
+    }
   } catch (error) {
-    if (!(error instanceof GhError)) throw error
-    note.textContent = describe(error.problem).text
+    note.textContent =
+      error instanceof GhError
+        ? describe(error.problem).text
+        : `Could not open it: ${error instanceof Error ? error.message : String(error)}`
   }
 }
 
@@ -1053,8 +1079,8 @@ function plural(count, word) {
 void load()
 ```
 
-- `helm.context.params` holds what the panel passed. The tab checks it before running gh with it.
-- `helm.surface.setTitle` replaces the manifest's "Pull request" in the tab strip.
+- `floti.context.params` holds what the panel passed. The tab checks it before running gh with it.
+- `floti.surface.setTitle` replaces the manifest's "Pull request" in the tab strip.
 - The checks mark reports failing checks first, then pending, then passed. A check that has not finished, or reports a value the code does not know, counts as pending, never as passed.
 
 ### Why the description is plain text
@@ -1065,7 +1091,7 @@ If you want rendered markdown anyway, bundle a renderer and a sanitiser into the
 
 ### The buttons
 
-- **Open on GitHub** runs `gh pr view 42 --repo=octo-org/widgets --web`, which opens your default browser. A plugin page cannot open windows or leave its own origin. To open the pull request in Helm's Browser tab instead, call [`helm.open`](Plugin-Bridge-API#open) with its `https` address from the click handler (Helm 2.3.0 or later).
+- **Open on GitHub** runs `gh pr view 42 --repo=octo-org/widgets --web`, which opens your default browser. gh runs on the plugin's computer, so when the tab is drawn in Floti on another computer (`floti.onHostComputer` is false), the tab calls [`floti.open`](Plugin-Bridge-API#open) with the pull request's `https` address instead, and Floti opens it in the Browser tab on the screen you are using. A plugin page cannot open windows or leave its own origin, and `floti.open` works only from a click, so the tab calls it from the button's handler.
 - **Copy review prompt** copies the **Review prompt** setting with `{url}` replaced, by default `/code-review https://github.com/octo-org/widgets/pull/42`. Paste it into a Claude Code session in that repository. A plugin cannot type into a running session or read one, so the paste is yours. If your sessions use a different review command, change the setting.
 - **Copy checkout command** copies `gh pr checkout 42 --repo octo-org/widgets` for you to run in a terminal in your clone. The plugin cannot run it; see [Limits and caveats](#limits-and-caveats).
 
@@ -1077,7 +1103,7 @@ Writing text to the clipboard is the one browser permission a plugin page has. I
 
 ```css
 /*
- * Layout only. Colours, type, buttons, rows and marks are Helm's: its
+ * Layout only. Colours, type, buttons, rows and marks are Floti's: its
  * primitives stylesheet is on the page before this one, and the theme is on
  * <html> as --helm-* variables that change when the user changes theme.
  */
@@ -1103,7 +1129,7 @@ h1 {
   margin-top: auto;
 }
 
-/* A two-line row: the dot keeps to the title's line, as Helm's own rows do. */
+/* A two-line row: the dot keeps to the title's line, as Floti's own rows do. */
 .pull {
   align-items: flex-start;
 }
@@ -1176,9 +1202,9 @@ h1 {
 }
 ```
 
-That is all the CSS. Helm injects its primitives stylesheet into every plugin page ahead of the plugin's own, and writes the theme onto `<html>` as `--helm-*` variables, so the plugin follows a light or dark theme, and a theme change, with no reload. What this plugin takes from Helm:
+That is all the CSS. Floti injects its primitives stylesheet into every plugin page ahead of the plugin's own, and writes the theme onto `<html>` as `--helm-*` variables, so the plugin follows a light or dark theme, and a theme change, with no reload. What this plugin takes from Floti:
 
-| from Helm | used for |
+| from Floti | used for |
 | --- | --- |
 | `helm-list`, `helm-row` | the panel's list and its rows |
 | `helm-dot` with `data-tone` | the mark on each row and on the notice |
@@ -1190,28 +1216,28 @@ That is all the CSS. Helm injects its primitives stylesheet into every plugin pa
 | `helm-rule`, `helm-caps`, `helm-mono` | the divider, the Description label, the repository line |
 | `--helm-border`, `--helm-radius`, `--helm-surface-sunken`, `--helm-font-sans` | the description box and the notice |
 
-Helm's primitives are in a CSS layer, so any rule in `style.css` wins over them. More in [Styling and React](Plugin-Styling-and-React).
+Floti's primitives are in a CSS layer, so any rule in `style.css` wins over them. More in [Styling and React](Plugin-Styling-and-React).
 
 ## Step 10: Load it and check it
 
-1. In Helm, open **Settings > Plugins** and press **Add folder**. Pick `C:\Users\you\helm-plugins\pull-requests`.
+1. In Floti, open **Settings > Plugins** and press **Add folder**. Pick `C:\Users\you\floti-plugins\pull-requests`.
 2. The icon appears on the rail. After the first check it carries a badge, and the status bar says how many pull requests there are.
 3. Open **Settings > Plugins > Pull requests** to choose what to show, which repositories, how often to check, and the review prompt.
 
-Saving a file under `pages\` reloads the plugin a moment later.
+Saving a file under `pages\` or `background\` reloads the plugin a moment later.
 
-To check the folder the way Helm checks it on loading, without Helm, run the SDK's validator:
+To check the folder the way Floti checks it on loading, without Floti, run the SDK's validator:
 
 ```
-cd C:\Users\you\helm-plugins\pull-requests
-npx @coledtaylor/helm-plugin-sdk validate
+cd C:\Users\you\floti-plugins\pull-requests
+npx @floti-dev/plugin-sdk validate
 ```
 
-It prints `Pull requests (pull-requests): Helm would load it.`, or every problem it found.
+It prints `Pull requests (pull-requests): Floti would load it.`, or every problem it found.
 
 ### Optional: type-check it
 
-The JSDoc comments give TypeScript enough to check the plugin against the SDK's types for `window.helm`, still with no build. Add `jsconfig.json` to the plugin folder:
+The JSDoc comments give TypeScript enough to check the plugin against the SDK's types, still with no build. The pages and the background are checked apart, because each has a `floti` of its own: a page's is `window.floti`, and the background's lacks what needs a window. Add `jsconfig.json` to the plugin folder for the pages:
 
 **`jsconfig.json`**
 
@@ -1225,36 +1251,57 @@ The JSDoc comments give TypeScript enough to check the plugin against the SDK's 
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["@coledtaylor/helm-plugin-sdk/global"]
+    "types": ["@floti-dev/plugin-sdk/global"]
   },
   "include": ["pages/**/*.js"]
 }
 ```
 
-Then install TypeScript and the SDK, and run it:
+and one in `background\` for the background. Its `lib` has no DOM, so a `window` or `localStorage` the background does not have is an error:
+
+**`background/jsconfig.json`**
+
+```json
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["@floti-dev/plugin-sdk/background"]
+  },
+  "include": ["*.js"]
+}
+```
+
+Then install TypeScript and the SDK, and run both:
 
 ```
 npm init -y
-npm install --save-dev typescript @coledtaylor/helm-plugin-sdk
+npm install --save-dev typescript @floti-dev/plugin-sdk
 npx tsc -p jsconfig.json
+npx tsc -p background/jsconfig.json
 ```
 
-No output means no errors. It catches the mistakes that are easy to make against the bridge, such as passing a number where `helm.exec` takes strings. Helm never watches `node_modules`, so installing does not reload the plugin.
+No output means no errors. It catches the mistakes that are easy to make against the bridge, such as passing a number where `floti.exec` takes strings, or listening for the panel's `action` event in the background. Floti never watches `node_modules`, so installing does not reload the plugin. With the SDK installed, `"$schema": "./node_modules/@floti-dev/plugin-sdk/helm-plugin.schema.json"` at the top of `helm-plugin.json` gives your editor completion for the manifest too.
 
 If something does not appear where you expect it, see [Debugging](Plugin-Debugging).
 
 ## Limits and caveats
 
-- **No checkout, and nothing else that runs in your repositories.** A program runs in the plugin folder, and a plugin cannot see which folders Helm knows as projects. So the plugin cannot run `gh pr checkout`, or any command that needs a working tree; it copies the command for you to run.
-- **It does not start the review session.** A plugin can ask Helm to start a session with a first message ([Plugin sessions](Plugin-Sessions)), but it must name the folder, and this plugin does not know where your clone is. Once a session is running, a plugin cannot type into it or read it; a session can only call the [tools](Plugin-Tools-for-Sessions) a plugin offers. The review prompt is a paste for those reasons.
+- **No checkout, and nothing else that runs in your repositories.** A program runs in the plugin folder, and a plugin cannot see which folders Floti knows as projects. So the plugin cannot run `gh pr checkout`, or any command that needs a working tree; it copies the command for you to run.
+- **It does not start the review session.** A plugin can ask Floti to start a session with a first message ([Plugin sessions](Plugin-Sessions)), but it must name the folder, and this plugin does not know where your clone is. Once a session is running, a plugin cannot type into it or read it; a session can only call the [tools](Plugin-Tools-for-Sessions) a plugin offers. The review prompt is a paste for those reasons.
 - **No notifications.** A plugin cannot post them. The badge and the status bar item are how it gets your attention.
 - **Rate limits.** `gh search prs` uses GitHub's search API, which allows a signed-in user about 30 requests a minute, and each check is one request. The default of one check every 5 minutes is far below that. Each tab you open or refresh is one `gh pr view`, which counts against GitHub's general API limit. If you hit a limit, the plugin says so and the next check tries again.
-- **Polling costs something.** Every check starts a gh process and makes a network round trip, whether or not the panel is open. That is the price of a live badge. If you do not need one, raise **Check every**, or turn the plugin off in Settings > Plugins.
+- **Polling costs something.** Every check starts a gh process and makes a network round trip, whether or not the panel is open, and while Floti's host runs, whether or not a Floti window is. That is the price of a live badge. If you do not need one, raise **Check every**, or turn the plugin off in Settings > Plugins.
 - **100 at most.** A check lists up to 100 pull requests, most recently updated first, and the panel's footer says so when the list is full.
 
 ## Where to go next
 
-- [Bridge API](Plugin-Bridge-API): every `helm.*` call and event.
-- [Surfaces](Plugin-Surfaces): rail, panels, tabs, the background page, commands, the status bar and badges.
-- [Network, secrets and programs](Plugin-Network-Secrets-and-Programs): `helm.fetch`, stored secrets, `helm.exec` and services.
-- [Plugins overview](Plugins-Overview) and [Extending Helm](Extending-Floti): what else a plugin can be.
+- [Bridge API](Plugin-Bridge-API): every `floti.*` call and event.
+- [Surfaces](Plugin-Surfaces): rail, panels, tabs, the background, commands, the status bar and badges.
+- [Network, secrets and programs](Plugin-Network-Secrets-and-Programs): `floti.fetch`, stored secrets, `floti.exec` and services.
+- [Plugins overview](Plugins-Overview) and [Extending Floti](Extending-Floti): what else a plugin can be.
