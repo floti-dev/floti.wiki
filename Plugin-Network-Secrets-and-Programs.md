@@ -3,9 +3,8 @@
 A plugin page cannot reach anything by itself. Its Content-Security-Policy
 says `connect-src 'none'`, so `fetch`, `XMLHttpRequest`, `WebSocket` and
 `EventSource` all fail, and it has no Node. A background module has no global
-`fetch`, file system or processes of its own either. Both get out through
-three doors, each declared in the manifest and enforced by Floti's host on the
-computer the plugin runs on:
+`fetch`, file system or processes either. Both get out through three doors,
+each declared in the manifest and enforced by Floti's host:
 
 | Door | Manifest | Calls | Reaches |
 |---|---|---|---|
@@ -15,9 +14,6 @@ computer the plugin runs on:
 
 [Secrets](#secrets) are filled into requests and program environments on the
 way through, without the page or the module ever seeing them.
-
-A version 1 page calls the same doors as `helm.fetch` and `helm.exec`. See
-[API versions](Plugin-API-Versions).
 
 ## floti.fetch
 
@@ -33,25 +29,19 @@ const items = await response.json()
 ```
 
 `floti.fetch` takes what `fetch` takes and resolves with a `Response`. Floti's
-host, not the page, sends the request:
+host sends the request:
 
-1. The bridge takes your arguments apart into a URL, method, headers, body and
-   redirect mode, and hands them to the host. A page builds a standard
-   `Request` to do it; a background module does the same with its own
-   `Headers` and `URL`.
-2. The host checks the URL: `http` or `https`, no user name or password in it,
-   and an origin that matches an entry in `network`. Otherwise the call fails
-   with `not-declared` (or `invalid`) and nothing is sent.
-3. The host fills in any `{{key}}` secrets, checking each against what the user
+1. It checks the URL: `http` or `https`, no user name or password in it, and
+   an origin that matches an entry in `network`. Otherwise the call fails with
+   `not-declared` (or `invalid`) and nothing is sent.
+2. It fills in any `{{key}}` secrets, checking each against what the user
    allowed for this plugin and this host.
-4. The host sends it, through the system's proxy settings, with certificates
-   checked by the operating system.
-5. A redirect is not followed blindly. The host checks the next URL against
-   `network` and sends a new request built from your original one, one hop at
-   a time.
+3. It sends the request through the system's proxy settings, with
+   certificates checked by the operating system.
+4. It follows a redirect one hop at a time, checking each next URL against
+   `network`.
 
-A version 2 background module's `floti.fetch` is held to the same rules as a
-page's.
+A background module's `floti.fetch` follows the same rules.
 
 ### What differs from browser fetch
 
@@ -59,14 +49,14 @@ page's.
 |---|---|
 | **Reach** | Only origins in `network`, and the plugin's own service. Matching is exact on scheme and port; `*.example.com` covers subdomains but not `example.com` itself. |
 | **Relative URLs** | Always pass a full URL. In a page a relative URL resolves against the page's own `floti-plugin://` origin and is refused; in a background module it throws a `TypeError`. |
-| **CORS** | Does not apply. The host sends the request, so there is no preflight, and an API in your list answers whether or not it allows browser callers. |
+| **CORS** | Does not apply. There is no preflight, and an API in your list answers whether or not it allows browser callers. |
 | **Cookies** | Floti adds none and keeps none. Put credentials in a header. |
 | **Cache** | Nothing is cached. |
-| **Redirects** | Followed by the host one hop at a time, each hop checked against `network`; a hop to an unlisted origin fails with `not-declared`. A hop to another origin drops `Authorization`, `Cookie` and `Proxy-Authorization`. A 303, or a 301 or 302 answering a `POST`, becomes a `GET` without a body, as in browsers. At most 20 requests in all, the first one included. `redirect: 'manual'` returns the redirect itself with its status and headers (and an empty body); `redirect: 'error'` fails with `network`. |
-| **Headers** | In a page, headers a browser never lets a page set (`Cookie`, `Origin`, `Referer` and the like) are dropped by the page's own `Request` before the host sees them. The host drops `Host`, `Content-Length`, `Connection`, `Keep-Alive`, `Transfer-Encoding`, `Upgrade`, `TE`, `Trailer`, `Expect` and `Proxy-Connection`, which the transport sets. |
+| **Redirects** | Each hop is checked against `network`; a hop to an unlisted origin fails with `not-declared`. A hop to another origin drops `Authorization`, `Cookie` and `Proxy-Authorization`. A 303, or a 301 or 302 answering a `POST`, becomes a `GET` without a body. At most 20 requests in all, the first one included. `redirect: 'manual'` returns the redirect itself with its status and headers (and an empty body); `redirect: 'error'` fails with `network`. |
+| **Headers** | In a page, headers a browser never lets a page set (`Cookie`, `Origin`, `Referer` and the like) are dropped before the host sees them. The host drops `Host`, `Content-Length`, `Connection`, `Keep-Alive`, `Transfer-Encoding`, `Upgrade`, `TE`, `Trailer`, `Expect` and `Proxy-Connection`. |
 | **Options** | Only `method`, `headers`, `body`, `redirect` and `signal` matter. `mode`, `credentials`, `cache`, `referrer`, `integrity` and `keepalive` are ignored. |
 | **Methods** | Anything but `CONNECT`, `TRACE` and `TRACK`. |
-| **Bodies** | The whole request body is read before sending, and the whole response is received before the promise resolves. There is no streaming, so server-sent events and long-lived streams do not work. In a background module a body is a string, bytes or `URLSearchParams`, and the `Response` reads as `text()`, `json()`, `arrayBuffer()` or `bytes()`. |
+| **Bodies** | The whole request body is read before sending, and the whole response is received before the promise resolves. Server-sent events and long-lived streams do not work. In a background module a body is a string, bytes or `URLSearchParams`, and the `Response` reads as `text()`, `json()`, `arrayBuffer()` or `bytes()`. |
 | **Limits** | A URL of 8192 characters, 200 headers, a request body of 16 MB, a response of 32 MB, two minutes for the whole request (then it fails with `timeout`). |
 | **Certificates** | Verified by the operating system. A self-signed certificate is accepted only on loopback (`127.0.0.1`, `localhost`, `::1`), and loopback requests skip the proxy. |
 | **Cancelling** | An `AbortSignal` cancels the request; the call rejects with `AbortError`. |
@@ -77,8 +67,8 @@ The error codes and their causes are in the
 ### Showing a remote image
 
 The page's policy allows images from its own origin, `data:` and `blob:`
-only, so `<img src="https://...">` stays blank. Fetch the image through Floti
-instead (its origin must be in `network`):
+only, so `<img src="https://...">` stays blank. Fetch the image instead (its
+origin must be in `network`):
 
 ```js
 async function showAvatar(img, url) {
@@ -91,11 +81,10 @@ async function showAvatar(img, url) {
 ## Secrets
 
 A secret is a value, such as a token or an API key, that the user stores in
-Floti so a plugin can use it without ever holding it. The plugin writes
-`{{key}}` where the value goes. Floti's host puts the value there at the last
-moment, after checking that the user allowed it. **No page or background
-module ever sees a secret's value**, so a page that renders untrusted content
-cannot leak one.
+Floti for a plugin to use. The plugin writes `{{key}}` where the value goes,
+and Floti's host puts the value there at the last moment, after checking that
+the user allowed it. **No page or background module ever sees a secret's
+value.**
 
 ### Declare, then ask
 
@@ -127,10 +116,8 @@ locked, and the origins in the plugin's `network` are ticked as hosts. They can
 untick hosts, add hosts, and allow other plugins. The `secrets` event tells
 every page of the plugin, and its background, when any secret's state changes.
 
-Only a page can ask. In a version 2 background module `secrets.request`
-rejects with `unavailable`; `secrets.state` works there, so the module can
-check and leave the asking to a page. See
-[what a background module has](Plugin-Bridge-API#in-a-background-module).
+Only a page can ask: in a background module `secrets.request` rejects with
+`unavailable`, while `secrets.state` works.
 
 The user can also add and change secrets in **Settings > Secrets**, which
 lists every secret by key with its hosts and plugins, and never shows a value.
@@ -141,7 +128,7 @@ Editing who may use a secret does not require typing the value again.
 Each stored secret carries:
 
 - **Plugins**: the plugin ids that may use it. A plugin not on the list sees
-  the secret as `missing`. It is not told the secret exists.
+  the secret as `missing`.
 - **Hosts**: the origins the value may be sent to, written like `network`
   entries (`https://api.example.com`, `https://*.example.com`). A secret with
   no hosts can be used only in program and service environments.
@@ -192,11 +179,8 @@ For every `{{key}}`, before anything is sent:
 Any failure stops the request with a `secret` error that names the reason,
 such as `the secret "api-token" may not be sent to https://evil.example`.
 
-On a redirect, the host builds the next hop from your original headers and
-body and fills secrets again for the new host, so a value never follows a
-redirect somewhere it is not allowed to go. The URL a server sends in
-`Location` is never searched for `{{key}}`, so a server cannot ask for a
-secret by name.
+On a redirect, secrets are filled and checked again for the new host. The URL
+in a server's `Location` header is never searched for `{{key}}`.
 
 Requests to the plugin's own service may not contain `{{key}}`. The service
 gets secrets through its `env`.
@@ -206,16 +190,14 @@ gets secrets through its `env`.
 Values are encrypted with the operating system's store for the user (DPAPI on
 Windows, a key kept in the Keychain on macOS and in the Secret Service on
 Linux) and kept in the host's database. If the computer cannot encrypt, for
-example Linux with no Secret Service, Floti refuses to store any secret rather
-than store it in plain text, and Settings says so. A value can be up to 16 KB.
+example Linux with no Secret Service, Floti stores no secrets, and Settings
+says so. A value can be up to 16 KB.
 
 When a plugin is removed, its remove dialog offers to delete the secrets that
-only that plugin was allowed to use. A secret another plugin may also use is
-kept.
+only that plugin was allowed to use.
 
-A program or service that receives a secret in its environment can see the
-value. If it prints it, the output (and so the page) has it. Never echo a
-secret.
+A program or service sees the secrets in its environment, and whatever it
+prints reaches the page. Never print a secret.
 
 ## Programs
 
@@ -231,9 +213,8 @@ const { exitCode, stdout, stderr, timedOut } = await floti.exec('git', ['status'
 if (exitCode !== 0) showError(stderr)
 ```
 
-The key (`git`, `lint`) is the only name a page or the background can use. It
-never passes a path or a command line, so a plugin cannot run anything the
-manifest does not name.
+A call names the program by its key (`git`, `lint`), never by a path or a
+command line.
 
 ### How Floti finds the program
 
@@ -241,7 +222,7 @@ manifest does not name.
 |---|---|
 | A bare name: `git` | Looked up on `PATH` the way a terminal does. A name with no extension tries each one in `PATHEXT` (`.COM`, `.EXE`, `.BAT`, `.CMD`, ...). The host uses the `PATH` it was started with, so a tool installed after the host started is found once the host restarts. |
 | A path with a slash: `tools/lint.cmd` | Relative to the plugin folder, and must stay inside it after links are followed. |
-| An absolute path: `C:\Tools\lint.exe` | Used as it is. Avoid it in a plugin you share: it will not exist on another computer. |
+| An absolute path: `C:\Tools\lint.exe` | Used as it is. Avoid it in a plugin you share. |
 
 A program that is not found fails the call with `not-found`. Programs are not
 checked when the plugin loads.
@@ -254,19 +235,17 @@ the Node that comes with Floti.
 ### How it runs
 
 - **No shell.** The manifest's `args`, then the call's `args`, go to the
-  program as an array. Text a user typed into your page is an argument, never
-  a command. A `.cmd` or `.bat` file, which Windows can only run through
-  `cmd.exe`, is run that way with every argument quoted for it.
-- **In the plugin folder.** The working directory is the plugin's folder.
+  program as an array. A `.cmd` or `.bat` file runs through `cmd.exe` with
+  every argument quoted for it.
+- **In the plugin folder**, with no console window.
 - **With the user's environment**, less Floti's own internals (variables named
   `FLOTI_*`, `ELECTRON_*`, `VITE_*` and `CLAUDE*`, `NODE_OPTIONS`, `NODE_ENV`),
   plus the manifest's `env` with secrets filled in.
-- **Without a window.** No console window appears.
 - **Input**: `options.stdin`, a string of up to 16 MB, is written to the
   program's standard input, which is then closed.
 - **Output**: stdout and stderr are returned as UTF-8 text, up to 16 MB each.
   A program that writes more is stopped and the call fails with `invalid`.
-  Output is returned to the caller only; it does not go into the plugin's log.
+  Output does not go into the plugin's log.
 - **Time**: `options.timeoutMs`, 60 seconds by default and at most 10 minutes
   (a larger value is treated as 10 minutes). A program that runs out of time
   is stopped together with everything it started, and the call resolves with
@@ -290,8 +269,8 @@ the Node that comes with Floti.
 
 A plugin that declares any program or a service is marked in its Settings page
 as one that **runs programs on this computer, with your rights**, with each
-program and its fixed arguments listed. That is accurate: Floti does not limit
-what a program reads, writes or connects to.
+program and its fixed arguments listed. Floti does not limit what a program
+reads, writes or connects to.
 
 ## Services
 
@@ -323,12 +302,11 @@ Floti gives the process, in its environment:
 plus the user's environment (filtered as for programs) and the manifest's
 `env`. Its working directory is the plugin folder.
 
-- It has **20 seconds** to start listening. The host checks by connecting to
-  the port; a service that is not listening by then is stopped and counted as
-  a crash.
+- It has **20 seconds** to start listening. A service that is not listening by
+  then is stopped and counted as a crash.
 - **Every request from Floti carries the token** in the `Helm-Service-Token`
   header. Answer anything without it with 401. A plugin cannot set that header
-  itself; the host removes it and adds the real one.
+  itself.
 
 ```js
 // service/main.mjs
@@ -368,8 +346,7 @@ two minutes, 32 MB, the whole response at once. A request may not contain
   the request waited.
 - `not-declared`: the manifest has no `service`.
 
-A background module has no storage of its own, so a plugin whose background
-keeps data keeps it in its service and reaches it this way.
+A background module keeps its data in the service and reaches it this way.
 
 ### Lifetime
 
@@ -398,30 +375,7 @@ keeps data keeps it in its service and reaches it this way.
   secret. Check `floti.secrets.state` before the first `service:` request, and
   tell the user to press **Reload** if it failed anyway.
 - **Do not write into a watched folder.** Floti reloads the plugin when files
-  change in the top-level folders its manifest names, and that includes the
-  service script's own folder. A service that writes its data there reloads
-  the plugin, which restarts the service. Keep data elsewhere, for example in
-  a folder of its own under `%LOCALAPPDATA%`. The same goes for programs.
-  [Data and storage](Plugin-Data-and-Storage) has the conventions.
-
-## Why it is built this way
-
-- **The page is untrusted.** A plugin page often renders what a server sent
-  it. If that content ever ran as script, it would run with the page's power.
-  So the page has no network and no secrets: it can only ask Floti, and the
-  host answers by the manifest.
-- **The allowlist is the user's record.** Settings shows exactly which origins
-  a plugin can reach. Checking every redirect hop against the list closes the
-  common bypass, an allowed server redirecting somewhere else.
-- **Secrets are bound twice.** Binding a value to hosts means even a plugin
-  that turns hostile cannot carry a token to its own server. Binding it to
-  plugins means a token stored for one plugin is not another's. Filling values
-  in the host means no plugin script, however compromised, can read one.
-- **Programs get arguments, not command lines.** With no shell, input from a
-  page cannot become a second command.
-- **Programs are honest about their power.** A program runs as you, outside
-  every rule above, and Floti cannot change that. So Settings says so in plain
-  words, lists each program, and turning the plugin off stops them all.
-- **A service is locked to Floti.** Loopback only, a port chosen per run and a
-  token that changes every start mean another process on the computer cannot
-  drive it by guessing.
+  change in the top-level folders its manifest names, the service script's own
+  folder included, and the reload restarts the service. Keep data elsewhere,
+  for example in a folder of its own under `%LOCALAPPDATA%`. The same goes for
+  programs. [Data and storage](Plugin-Data-and-Storage) has the conventions.

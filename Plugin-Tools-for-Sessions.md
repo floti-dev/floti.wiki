@@ -1,16 +1,10 @@
 # Tools for sessions
 
 A plugin can give the Claude Code sessions Floti starts tools to call. A
-session can then read the plugin's data, change it, or start its work, in the
-same conversation where the user asked for it. Floti's host serves each
-plugin's tools as an MCP server of its own, `floti-plugin-<id>`, beside
-Floti's own browser and session tools, and the plugin's background module
-answers every call.
-
-The host runs the background module, so a session can call the tools with no
-Floti window open, on another computer's host too. A version 1 plugin's tools
-are answered by its background page in Floti's window instead; see
-[API versions](Plugin-API-Versions).
+session can then read the plugin's data, change it, or start its work. Floti's
+host serves each plugin's tools as an MCP server of its own,
+`floti-plugin-<id>`, and the plugin's background module answers every call.
+The tools work with no Floti window open, on another computer's host too.
 
 ## How a call travels
 
@@ -28,10 +22,9 @@ are answered by its background page in Floti's window instead; see
 5. What the handler returns, or the message of what it throws, is the tool's
    result. The session reads it in its conversation.
 
-That is the only way a session reaches a plugin. A plugin cannot send a
-running session anything or read its conversation. It can ask Floti to start
-a new one, which the user agrees to first, and see which sessions are running:
-see [Plugin sessions](Plugin-Sessions).
+That is the only way a session reaches a plugin: a plugin cannot send a
+running session anything or read its conversation. To start a session or see
+which are running, see [Plugin sessions](Plugin-Sessions).
 
 ## Declare the tools
 
@@ -63,11 +56,10 @@ session list the notes and add one. Add `agent` to its `helm-plugin.json`:
 }
 ```
 
-- `agent` needs `background`: the background module is the one code running
-  whenever a session might call.
+- `agent` needs `background`.
 - A tool without `inputSchema` takes no arguments.
 - `"readOnly": true` marks a tool that only reads and changes nothing. Mark
-  nothing that writes: the user trusts the mark without seeing each call.
+  nothing that writes.
 - Names, lengths and limits are in
   [the manifest reference](Plugin-Manifest-Reference#agent).
 
@@ -92,25 +84,23 @@ floti.tools.handle('add_note', async (args) => {
 })
 ```
 
-The service mints the note's id: a background module has no `crypto`. Each
-write in `notes.js` tells the panel and any open tab through the
-`BroadcastChannel`, so the new note shows at once. A surface does not hear its
-own message, so the background module refreshes its badge itself.
+The service mints the note's id. Each write in `notes.js` reaches the panel and
+any open tab at once. The background module does not hear its own write, so it
+calls `refresh()` to update its badge.
 
 A handler:
 
 - **Receives the arguments as the model wrote them.** Floti passes
-  `inputSchema` to the session but does not check a call against it, so treat
-  `args` as untrusted input: check types, trim strings, and refuse what you
-  cannot use. `args` is always an object, `{}` when the call had none.
+  `inputSchema` to the session but does not check a call against it: check
+  types, trim strings, and refuse what you cannot use. `args` is always an
+  object, `{}` when the call had none.
 - **Returns the answer**, or a promise of it. A string is sent as it is,
   `undefined` as `Done.`, and anything else as JSON. 1,000,000 characters at
   most.
-- **Throws to fail the call.** The session reads the error's message, so write
-  it as a sentence that says what to do differently.
+- **Throws to fail the call.** The session reads the error's message.
 - **Is told who is calling** in its second argument, below.
-- **Runs once per call, at the same time as any other.** Two sessions calling
-  at once, or one session calling twice, run the handler twice concurrently.
+- **Runs once per call**, concurrently with any other call, from the same
+  session or another.
 
 `floti.tools.handle` returns a function that removes the handler, and
 registering a name again replaces its handler. In a panel or a tab it throws
@@ -118,11 +108,9 @@ registering a name again replaces its handler. In a panel or a tab it throws
 
 ### Register before anything you await
 
-A session can call as soon as the background module has started, which can be
-before the module's own work has finished starting. A call that arrives before
-its handler waits up to 15 seconds from its arrival for the module to start
-and register it, then fails. Register every handler as the module runs, and
-read what a handler needs inside it:
+A call that arrives before its handler waits up to 15 seconds for the module
+to start and register it, then fails. Register every handler as the module
+runs, and read what a handler needs inside it:
 
 ```js
 // Too late: no handler exists until the settings have arrived.
@@ -145,12 +133,9 @@ floti.tools.handle('add_note', (args, { session, signal }) => {
 
 | Field | What it is |
 |---|---|
-| `session.id` | An id the host mints the first time it meets the session. It is the same for every call that session makes, and means nothing outside Floti: it is not Claude Code's session id, and a session started again, a resume included, gets a new one. It is the same `id` [`floti.sessions.list`](Plugin-Sessions#seeing-sessions) gives the session, so a plugin can tell which session is working on what. |
-| `session.name` | The session's name, as its tab shows it. For people: put it on what a tool creates, or in a message. |
-| `session.cwd` | The folder the session is working in. A tool can use it to pick the project a call is about, such as the repository whose builds to list. |
-
-The plugin learns nothing else about the session: not its conversation, its
-prompt, its token or its Claude Code session id.
+| `session.id` | The same for every call one session makes, and the same `id` [`floti.sessions.list`](Plugin-Sessions#seeing-sessions) gives the session. It means nothing outside Floti and is not Claude Code's session id. A session started again, a resume included, gets a new one. |
+| `session.name` | The session's name, as its tab shows it. |
+| `session.cwd` | The folder the session is working in. |
 
 ### Cancellation
 
@@ -173,8 +158,8 @@ floti.tools.handle('list_runs', async (args, { signal }) => {
 ```
 
 What a handler returns after its signal aborted is dropped. A program started
-with `floti.exec` cannot be cancelled from the call, so it runs until it exits
-or its `timeoutMs` passes.
+with `floti.exec` cannot be cancelled from the call; it runs until it exits or
+its `timeoutMs` passes.
 
 ## Writing tools a model uses well
 
@@ -182,23 +167,21 @@ The model picks a tool by its name and description, and reads the answer as
 text.
 
 - **Say when to call it, and what comes back.** "Lists the notes on the board,
-  oldest first, each with its id and title" tells the model both. A sentence
-  or two is usually enough.
+  oldest first, each with its id and title" tells the model both.
 - **Use `instructions` for what spans tools**: the order to call them in, what
-  an id from one means to another, what not to do. They are in the system
-  prompt of every session that has the tools, so keep them short.
+  an id from one means to another, what not to do. Keep them short: they are
+  in the system prompt of every session that has the tools.
 - **Answer small.** Every answer goes into the session's context. Return the
   fields a model needs rather than the whole record, and give a list that
   grows a filter or a limit argument.
-- **Fail with a sentence.** `add_note needs a title.` lets the model correct
-  the call. A stack trace does not.
+- **Fail with a sentence that says what to do differently.**
+  `add_note needs a title.` lets the model correct the call.
 
 ## What the session sees
 
 A session calls a tool by its full name, `mcp__floti-plugin-<id>__<tool>`:
 `mcp__floti-plugin-notes-board__add_note`. That name may be 64 characters at
-most, so a long plugin id leaves less room for tool names. The validator says
-when a name is too long.
+most. The validator says when a name is too long.
 
 Above the plugin's `instructions`, the session's system prompt has a line
 saying where the tools come from:
@@ -228,22 +211,21 @@ another terminal never does.
 | The plugin is reloaded | Keep them. A call in flight fails, and a call that arrives while the background module restarts waits up to 15 seconds for it. | Get them |
 | The background module crashes | Their calls fail until the plugin is reloaded | Get them, and their calls fail the same way |
 
-A session reads the list of tools when it starts. After adding, renaming or
-removing a tool, start a new session to see the change.
+After adding, renaming or removing a tool, start a new session to see the
+change.
 
 ## In Settings
 
 When the manifest declares tools, the plugin's page in **Settings > Plugins**
 has a **Tools for sessions** group. It lists each tool with its description,
 marks the read-only ones, and has one switch, **Offer to sessions**, on by
-default. The line under it says what the switch does now:
+default and remembered across reloads and restarts. The line under it says
+what the switch does now:
 
 - on: *Sessions Floti starts get them as floti-plugin-notes-board. Turning
   this off takes them from sessions already running.*
 - off: *No session gets them.*
 - the plugin turned off: *The plugin is turned off, so no session has them.*
-
-The switch is remembered across reloads and restarts.
 
 The plugin's **Log** notes each call with the session that made it:
 
@@ -272,9 +254,6 @@ The session reads one of these as the tool's result:
 | `Floti cannot tell which session this call is from yet - it is still starting. Try again in a moment.` | The session called before the host had finished starting it. |
 | `The host is shutting down.` | The host stopped during the call. |
 
-A version 1 plugin's background page answers with its own wording ("background
-page" for "background script", and 5 seconds to register a handler).
-
 ## Trust
 
 - **The plugin learns** the session's Floti id, name and working directory,
@@ -284,14 +263,11 @@ page" for "background script", and 5 seconds to register a handler).
 - **A call's arguments come from the model**, which may have read text written
   to mislead it: a web page, an issue, a file in the repository. Check every
   argument, and keep a tool that changes or deletes something narrow enough
-  that one wrong call is easy to undo. Claude Code's permission prompt is the
-  user's check, and a tool marked `readOnly`, or one the user allows without
-  asking, skips it.
+  that one wrong call is easy to undo. A tool marked `readOnly`, or one the
+  user allows without asking, runs with no permission prompt.
 - **An answer becomes part of the conversation**, and the model reads it like
-  anything else in it. Text a tool passes on from somewhere else, such as an
-  API or a web page, carries whatever that text says.
-- **The user can take the tools back.** Turning them off reaches every running
-  session at once.
+  anything else in it, including any text a tool passes on from an API or a
+  web page.
 
 ## Trying it
 

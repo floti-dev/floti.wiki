@@ -1,8 +1,7 @@
 # Plugin sessions
 
 A plugin can ask Floti to start a Claude Code session, and it can see the
-sessions Floti's host runs. Each is declared in the manifest's `sessions`, and
-a plugin that declares neither can do neither.
+sessions Floti's host runs. Each is declared in the manifest's `sessions`.
 
 | `sessions` lists | The plugin may | With |
 |---|---|---|
@@ -13,12 +12,9 @@ a plugin that declares neither can do neither.
 "sessions": ["start", "list"]
 ```
 
-Either or both. A version 1 page has the same calls as `helm.sessions`; see
-[API versions](Plugin-API-Versions).
-
-Neither one lets a plugin into a session. Once a session is running it is the
-user's: a plugin cannot type into it, read it, wait on it or end it. A session
-reaches a plugin only by calling its [tools](Plugin-Tools-for-Sessions).
+Either or both. Neither one lets a plugin into a session: a plugin cannot type
+into a running session, read it, wait on it or end it. A session reaches a
+plugin only by calling its [tools](Plugin-Tools-for-Sessions).
 
 ## Starting a session
 
@@ -35,8 +31,8 @@ startButton.addEventListener('click', async () => {
 
 **Only from a click.** Call it from the handler of a click or key press the
 user just made in a panel or a tab. A call from anywhere else, a timer or a
-page load included, rejects with `not-allowed`. The background cannot ask at
-all: in a background module the call rejects with `unavailable`.
+page load included, rejects with `not-allowed`. In a background module it
+rejects with `unavailable`.
 
 **The user decides.** Floti shows a dialog, *<plugin> wants to start a
 session*, with:
@@ -48,9 +44,8 @@ session*, with:
 | First message | `prompt` |
 | Runs | The command Floti will run, such as `claude -n API-12 "work on API-12"` |
 
-Cancel has the focus, so an Enter meant for something else does not start a
-session. Escape and the backdrop cancel too. The host launches exactly what the
-dialog showed; the page does not say what to run.
+Cancel has the focus. Escape and the backdrop cancel too. The host launches
+exactly what the dialog showed.
 
 **What it resolves with:**
 
@@ -67,7 +62,7 @@ If the session cannot start, the dialog says why and the call rejects with
 | Field | Rules |
 |---|---|
 | `cwd` | Required. An absolute path to a folder that exists on the plugin's computer. |
-| `prompt` | Required. The session's first message. One line of up to 2000 characters, trimmed, with no `"` (a Windows command line cannot carry one intact) and not starting with `-` (`claude` would read it as a flag). |
+| `prompt` | Required. The session's first message. One line of up to 2000 characters, trimmed, with no `"` and not starting with `-`. |
 | `name` | Optional. Names the tab and the session. One line of up to 60 characters. The folder's name when absent. |
 
 Anything else rejects with `invalid`, with a sentence saying which rule it
@@ -76,7 +71,7 @@ once, as if the user typed it when the session opened. Build it from things
 you control, such as an id, rather than from free text that may hold a `"`.
 
 **One at a time.** While a request from the plugin is on screen, a second one
-rejects with `busy`. A double click is the usual cause.
+rejects with `busy`.
 
 ## Seeing sessions
 
@@ -93,13 +88,12 @@ floti.on('sessions', render)
 `floti.sessions.list()` answers with every Claude Code session the host has
 run since it started, running and ended, oldest first. The `sessions` event
 carries the whole list again whenever any of it changes: a session started,
-ended, was renamed, or changed what it is doing. Any page of the plugin can
-call it and hear the event.
+ended, was renamed, or changed what it is doing.
 
-A background module hears the event too, but cannot call the list:
-`floti.sessions.list()` rejects there with `unavailable`. Keep the last list
-the event brought. The event comes only when the list changes, so a module
-that has just started has no list until the next change.
+A background module hears the event but cannot call the list:
+`floti.sessions.list()` rejects there with `unavailable`. The event comes only
+when the list changes, so a module that has just started has no list until the
+next change.
 
 Each session:
 
@@ -113,8 +107,7 @@ Each session:
 | `activitySince` | Epoch ms that `activity` has held since, or `null`. For an idle session, when it last finished working. |
 | `startedAt`, `endedAt` | Epoch ms. `endedAt` is `null` while it runs. |
 
-- An ended session stays in the list after its tab closes, until the host
-  stops.
+- An ended session stays in the list until the host stops.
 - Only sessions the host ran. `claude` run in another terminal is not listed.
 - Nothing of a session's conversation is in it: no prompts, no output, no
   transcript, and not what a waiting session is asking.
@@ -123,10 +116,9 @@ Each session:
 
 ## Example: who is on a task
 
-A task tracker can show which session is working on each task. The session id
-is the link: a tool call carries it as `session.id`, and the list carries the
-same id, so the plugin records it when a session claims a task and looks it up
-in the list to show that session's state.
+A task tracker can show which session is working on each task. The plugin
+records the `session.id` a tool call carries when a session claims a task, and
+looks it up in the list to show that session's state.
 
 The manifest:
 
@@ -156,10 +148,10 @@ The manifest:
 }
 ```
 
-The tasks are kept by the plugin's service. `pages/tasks.js` reaches it with
+The service keeps the tasks. `pages/tasks.js` reaches it with
 `floti.fetch('service:/tasks')` and exports `loadTasks`, `saveTasks` and
-`onTasksChanged`, and the pages and the background module all import it, as
-`pages/notes.js` is shared in [Plugin surfaces](Plugin-Surfaces#shared-code).
+`onTasksChanged`; the pages and the background module import it, as they
+import `pages/notes.js` in [Plugin surfaces](Plugin-Surfaces#shared-code).
 
 The background module, `background/main.js`, records who claimed what:
 
@@ -227,8 +219,7 @@ Promise.all([loadTasks(), floti.sessions.list()]).then(([loaded, listed]) => {
 ```
 
 The session started from the button gets the plugin's tools, if they are on,
-so it can call `claim_task` itself. The id it claims with is the id the list
-shows for it.
+so it can call `claim_task` itself.
 
 ## In Settings
 
@@ -246,11 +237,10 @@ A plugin that declares `sessions` has a **Sessions** group on its page in
 |---|---|
 | `sessions must be a list of "start" and "list"` | Not an array, or something other than those two in it. |
 | `sessions lists the same thing twice` | A value repeated. |
-| `sessions "start" needs a panel or a tab: ...` | A warning. Only a click in a panel or a tab can ask for a session, and the manifest declares neither. |
+| `sessions "start" needs a panel or a tab: ...` | A warning: the manifest declares no panel or tab to ask from. |
 
 ## See also
 
 - [Tools for sessions](Plugin-Tools-for-Sessions): how a session calls a plugin.
-- [Bridge API](Plugin-Bridge-API): the signatures and error codes, and
-  [what a background module has](Plugin-Bridge-API#in-a-background-module).
+- [Bridge API](Plugin-Bridge-API): the signatures and error codes.
 - [Manifest reference](Plugin-Manifest-Reference#sessions): the field.
