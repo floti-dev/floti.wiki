@@ -1,19 +1,14 @@
 # Plugin bridge API
 
 `window.floti` is everything a plugin page can ask of Floti. Floti injects it
-into every page it serves, at the top of `<head>`, so it exists before the
-first line of your own code runs. It is frozen and cannot be replaced or
-redeclared.
+at the top of every page's `<head>`, so it exists before your own code runs.
+It is frozen and cannot be replaced or redeclared. A background module has a
+`floti` global too, without the calls that need a window: see
+[In a background module](#in-a-background-module).
 
-A version 1 page gets the same calls as `window.helm`, on
-`helm-plugin://<id>/`; [API versions](Plugin-API-Versions) has what else
-differs. A version 2 background module has a `floti` global too, without the
-calls that need a window: see [In a background module](#in-a-background-module).
-
-The bridge holds no authority of its own. Each call goes to the Floti window
-that framed the page, which knows which plugin and surface the call came from
-by the frame it arrived from, never by anything the page says. Floti answers
-only within what the manifest declares.
+Floti tells which plugin and surface a call came from by the frame it arrived
+from, never by anything the page says, and answers only within what the
+manifest declares.
 
 ## Members
 
@@ -45,8 +40,7 @@ with `unavailable`.
 
 ### apiVersion
 
-`2` in `window.floti`, and `1` in `window.helm`. It matches the manifest's
-`apiVersion`.
+`2`, the manifest's `apiVersion`.
 
 ### context
 
@@ -59,9 +53,9 @@ interface HelmContext {
 }
 ```
 
-Available synchronously from the page's first line, and it never changes for
-the life of the page. `params` is what the tab was opened with, and `{}`
-everywhere else. A page used for more than one surface can branch on it:
+Available from the page's first line, and it never changes for the life of
+the page. `params` is what the tab was opened with, and `{}` everywhere else.
+A page used for more than one surface can branch on it:
 
 ```js
 if (floti.context.surface === 'tab') showItem(floti.context.params.id)
@@ -78,10 +72,10 @@ interface HelmTheme {
 }
 ```
 
-The theme now. The same values are already on the page as CSS variables
-(`--helm-fg`, `--helm-radius` and so on) and are kept current without a
-reload. Read `floti.theme` from code that needs the values themselves, such as
-a canvas chart. See [Styling and React](Plugin-Styling-and-React#the-theme).
+The same values are on the page as CSS variables (`--helm-fg`, `--helm-radius`
+and so on), kept current without a reload. Read `floti.theme` from code that
+needs the values themselves, such as a canvas chart. See
+[Styling and React](Plugin-Styling-and-React#the-theme).
 
 ### visible
 
@@ -97,23 +91,19 @@ readonly onHostComputer: boolean
 ```
 
 Whether this page is drawn on the computer the plugin runs on, where its
-service, its programs and its background run and where its data lives. It is
-`true` in Floti on that computer, and `false` when the plugin is on a host on
-another computer and this window draws its pages. Like `context`, it is there
-from the page's first line and never changes for the life of the page.
+service, programs and background run. It is `false` when the plugin is on a
+host on another computer and this window draws its pages. Like `context`, it
+never changes for the life of the page.
 
-A page drawn elsewhere hides what only makes sense on the plugin's computer.
-Revealing a file runs a program there, so from another computer it would open
-a window nobody is looking at:
+Hide what only makes sense on the plugin's computer, such as revealing a file:
 
 ```js
 revealButton.hidden = !floti.onHostComputer
 ```
 
 From a page drawn elsewhere, every call that runs on the plugin's computer
-(`fetch`, `exec`, settings, secrets and sessions) is a network round trip.
-Load data once and filter it in the page, rather than calling the service on
-every keystroke.
+(`fetch`, `exec`, settings, secrets and sessions) is a network round trip, so
+load data once and filter it in the page.
 
 ### fetch
 
@@ -136,10 +126,7 @@ if (!response.ok) throw new Error(`The API answered ${response.status}.`)
 const user = await response.json()
 ```
 
-A relative URL resolves against the page's own origin (`floti-plugin://...`)
-and is refused, so always pass a full URL.
-
-Rules, limits and errors are in
+A relative URL is refused, so pass a full URL. Rules, limits and errors are in
 [Network, secrets and programs](Plugin-Network-Secrets-and-Programs#flotifetch).
 
 ### exec
@@ -192,12 +179,8 @@ link.addEventListener('click', (event) => {
 - **One link a second.** A second call sooner, such as a double click's,
   rejects with `busy`.
 - It resolves once Floti has the address, not once the page has loaded.
-- The page goes where any address typed in the Browser tab may go. When the
-  user has kept the Browser tab to this computer, the new tab says so instead
-  of loading.
-- The page is the user's, signed in wherever they are signed in. The plugin
-  cannot read it, drive it or close it, and nothing that happens there reaches
-  the plugin.
+- The page goes where any address typed in the Browser tab may go.
+- The plugin cannot read, drive or close the page it opened.
 
 ### tabs.open
 
@@ -206,20 +189,17 @@ tabs.open(tab: string, params?: Record<string, string | number | boolean>, optio
 ```
 
 Opens one of the plugin's tabs, or brings it forward if it is already open
-with the same parameters. Any panel or tab can call it. It resolves once Floti
-has been asked to open the tab, not when the tab's page has loaded. In a
-background module it rejects with `unavailable`, since there is no window to
-open a tab in.
+with the same parameters. It resolves once Floti has been asked to open the
+tab, not when the tab's page has loaded.
 
 - `tab` must be a key of the manifest's `tabs`, or it fails with `not-declared`.
 - `params` (at most 16 keys; strings up to 512 characters, finite numbers,
   booleans) are part of the tab's identity, and invalid ones fail with `invalid`.
 - `options.title`, 1-120 characters, names the tab until its page calls
   `surface.setTitle`. Passing a title for a tab that is already open renames it.
-- `options.preview: true` opens it as the preview, the way a single click
-  opens a file in Floti: it is drawn in italic, and the next tab opened as a
-  preview takes its place, so clicking down a list does not leave a tab per
-  item. The user keeps it by double-clicking its tab, and the page by calling
+- `options.preview: true` opens it as the preview: drawn in italic, and
+  replaced by the next tab opened as a preview. The user keeps it by
+  double-clicking its tab, and the page by calling
   [`surface.keep`](#surfacekeep). Opening it again without `preview` keeps it
   too.
 
@@ -230,9 +210,9 @@ row.addEventListener('dblclick', () => floti.tabs.open('run', { id })) // opened
 
 With [`pageStrip`](Plugin-Manifest-Reference#pagestrip) in the manifest, it
 opens a page in the plugin's one tab, or brings forward the page with the same
-parameters, and brings that tab to the front of its pane. The preview is then
-one of the plugin's pages and replaces only another of its pages. Without
-`pageStrip`, a tab shares the pane's one preview with Floti's files.
+parameters, and brings that tab to the front of its pane. A preview then
+replaces only another of the plugin's pages; without `pageStrip`, a tab shares
+the pane's one preview with Floti's files.
 
 See [tabs](Plugin-Surfaces#tabs).
 
@@ -244,8 +224,8 @@ surface.setTitle(title: string | null): void
 
 Names this tab in the tab strip. `null`, or a blank string, puts back the
 manifest's title for the tab. The title is trimmed and cut at 120 characters.
-It returns nothing and cannot fail. It has no effect outside a tab. In a
-plugin with `pageStrip`, it names the page in the plugin's strip of pages.
+It cannot fail, and has no effect outside a tab. In a plugin with `pageStrip`,
+it names the page in the plugin's strip of pages.
 
 The page's title and the `title` passed to `tabs.open` are the same setting:
 the tab shows whichever was given last, and Floti saves it with the layout.
@@ -257,9 +237,8 @@ surface.keep(): void
 ```
 
 Keeps a tab that was opened as a preview, so the next preview does not replace
-it. Call it once the user starts changing something in the page, as an editor
-keeps a file once it is edited. It returns nothing and cannot fail. It has no
-effect on a tab that already stays, or outside a tab.
+it. Call it once the user starts changing something in the page. It cannot
+fail, and has no effect on a tab that already stays or outside a tab.
 
 ```js
 input.addEventListener('input', () => floti.surface.keep())
@@ -274,8 +253,8 @@ type StatusTone = 'neutral' | 'accent' | 'success' | 'warn' | 'danger'
 
 Sets the plugin's status bar item, or removes it with `null`. `text` is 1-80
 characters, `tooltip` at most 300. Anything else fails with `invalid`. The
-item belongs to the plugin, so any of its pages, and its background, can
-change it. See [status bar item](Plugin-Surfaces#status-bar-item).
+item belongs to the plugin: any of its pages, and its background, can change
+it. See [status bar item](Plugin-Surfaces#status-bar-item).
 
 ### badge.set
 
@@ -304,12 +283,11 @@ secrets.state(key: string): Promise<'ready' | 'missing'>
 
 `ready` when the secret is stored and the user allowed this plugin to use it.
 `missing` when it is not stored, and also when it is stored but this plugin
-is not allowed: another plugin's secrets are not this one's business. A key
-the manifest's `secrets` does not declare fails with `not-declared`.
+is not allowed. A key the manifest's `secrets` does not declare fails with
+`not-declared`.
 
-`ready` does not mean every request will get the value. The user also chooses
-the hosts a secret may go to, and a request to another host fails with
-`secret`.
+The user also chooses the hosts a secret may go to, so even when it is
+`ready`, a request to another host fails with `secret`.
 
 ### secrets.request
 
@@ -333,10 +311,7 @@ if ((await floti.secrets.state('api-token')) === 'missing') {
 
 Requests from several pages are shown one dialog at a time. If Floti quits
 while one is open, it resolves `missing`. Call it in answer to something the
-user did, such as pressing an **Add token** button, rather than on page load:
-a dialog that appears on its own is easy to dismiss without reading. In a
-background module it rejects with `unavailable`: only a page can show the
-dialog.
+user did, such as pressing an **Add token** button, rather than on page load.
 
 ### sessions.start
 
@@ -394,15 +369,11 @@ interface PluginSession {
 ```
 
 The Claude Code sessions Floti started since it opened, running and ended,
-oldest first. Floti keeps the last 100 that ended. Only sessions Floti started
-are listed, and nothing of a session's conversation is in it. The `sessions`
-event carries the same list whenever it changes. Needs `"list"` in the
+oldest first. Floti keeps the last 100 that ended. Nothing of a session's
+conversation is in it. The `sessions` event carries the same list whenever it
+changes, and is how a background module hears it. Needs `"list"` in the
 manifest's [`sessions`](Plugin-Manifest-Reference#sessions), or it fails with
-`not-declared`. Any panel or tab may call it. In a background module it
-rejects with `unavailable`; the background hears the same list through the
-`sessions` event.
-
-Every field is described in
+`not-declared`. Every field is described in
 [Plugin sessions](Plugin-Sessions#seeing-sessions).
 
 ### tools.handle
@@ -449,8 +420,8 @@ floti.tools.handle('list_runs', async ({ failedOnly }, { signal }) => {
 
 Register every handler as the module starts, before anything it awaits. A
 call that arrives before the module has started and registered its handler
-waits up to 15 seconds for it (5 seconds in a version 1 background page), then
-fails. A call that gets no answer within 10 minutes fails too. Calls,
+waits up to 15 seconds for it, then fails. A call that gets no answer within
+10 minutes fails too. Calls,
 cancellation and every failure are in
 [Tools for sessions](Plugin-Tools-for-Sessions).
 
@@ -512,7 +483,7 @@ saying what went wrong, and whose `code` says why. Test the `code`:
 | | `open`, `tabs.open`, `secrets.request`, `sessions.start`, `sessions.list` | Called in a background module, which has no window. |
 | `service` | `fetch` to `service:` | The service is not running and could not be started: it failed to start, did not listen within 20 seconds, or crashed five times in a minute. |
 | `not-found` | `exec` | The program is not on this computer, or could not be started. |
-| `not-allowed` | `open`, `sessions.start` | The call did not come from a click or key press the user just made in the page, or it came from a version 1 background page. |
+| `not-allowed` | `open`, `sessions.start` | The call did not come from a click or key press the user just made in the page. |
 | `busy` | `sessions.start` | A session this plugin asked for is already waiting on the user. |
 | | `open` | The plugin opened a link less than a second ago. |
 
@@ -527,10 +498,9 @@ try {
 ```
 
 A cancelled call rejects with a `DOMException` named `AbortError`, as `fetch`
-does. That happens when you abort a `fetch` through its signal, and when Floti
-ends a call because its page or plugin went away. The SDK's `HelmErrorCode`
-type also lists `aborted`, but a page always receives that case as an
-`AbortError`.
+does: when you abort a `fetch` through its signal, and when Floti ends a call
+because its page or plugin went away. `HelmErrorCode` lists `aborted`, but a
+page receives that case as an `AbortError`.
 
 ```js
 const controller = new AbortController()
@@ -545,9 +515,9 @@ try {
 
 ## In a background module
 
-A version 2 background is an ES module that Floti's host runs in an isolate
-of its own, with no window. `floti` is a global there, frozen as a page's is,
-with the page bridge's shape less what needs a window:
+The background is an ES module that Floti's host runs in an isolate of its
+own, with no window. `floti` is a global there, frozen as a page's is, less
+what needs a window:
 
 | Member | In a background module |
 |---|---|
@@ -585,10 +555,10 @@ How a panel or tab connects:
 3. **Connected.** Floti checks that the announcement came from a frame it
    created, on that plugin's origin, and hands the page a private message
    channel along with its context, the current theme and whether it is
-   visible. A page that Floti did not frame never gets a channel.
+   visible.
 4. **Calls made before that wait.** Anything your code calls during page load
-   is queued and sent once the page is connected, so you never have to wait
-   for a ready event. Events held for the page are delivered then too.
+   is queued and sent once the page is connected, so there is no ready event
+   to wait for. Events held for the page are delivered then too.
 5. **Failure detection.** A page that loads without announcing itself within
    a moment and a half (the file is missing, or it is not a page Floti served)
    is shown as *did not load*. A page whose channel closes without a new
@@ -596,8 +566,8 @@ How a panel or tab connects:
    *stopped*. A page that navigates to another of the plugin's own pages
    announces itself again and carries on.
 
-A background module has no frame to connect: its `floti` is there before its
-first line runs, and the host starts it when the plugin is turned on.
+A background module does not connect: its `floti` is there before its first
+line runs.
 
 ### What ends calls in flight
 
@@ -624,13 +594,11 @@ global types for your pages once, in a `.d.ts` file or `tsconfig.json`'s
 /// <reference types="@floti-dev/plugin-sdk/global" />
 ```
 
-That types `window.floti` and the global `floti` as `FlotiBridge` (and
-`window.helm` and `helm` for a version 1 page).
+That types `window.floti` and the global `floti` as `FlotiBridge`.
 
-A background module has a `floti` of its own, `FlotiBackground`, whose calls
-that need a window are typed as promises that reject. Check it apart from the
-pages, with a `tsconfig.json` of its own whose `lib` has no DOM
-(`["ES2023", "WebWorker"]` is the closest to what the module has), and:
+A background module's `floti` is `FlotiBackground`, whose calls that need a
+window are typed as promises that reject. Check it apart from the pages, with
+a `tsconfig.json` of its own whose `lib` is `["ES2023", "WebWorker"]`, and:
 
 ```ts
 /// <reference types="@floti-dev/plugin-sdk/background" />
@@ -665,4 +633,4 @@ import type {
 
 Helpers that keep the bridge's state current in a page are in the SDK: stores
 for any framework, which Svelte reads as they are, Vue composables and React
-hooks. They find whichever bridge the page has. See [Frameworks](Plugin-Frameworks).
+hooks. See [Frameworks](Plugin-Frameworks).

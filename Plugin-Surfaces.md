@@ -2,8 +2,7 @@
 
 A surface is a place in Floti's window where a plugin shows up. Floti draws the
 frame (the rail button, the panel header, the tab, the status bar item, the
-palette row) and the plugin's page fills the body. That keeps a plugin looking
-like part of Floti rather than a website inside it.
+palette row) and the plugin's page fills the body.
 
 | Surface | Declared with | Driven with |
 |---|---|---|
@@ -18,8 +17,7 @@ like part of Floti rather than a website inside it.
 The examples on this page are one complete plugin, **Notes board**: notes in a
 panel, a tab per note, a service that keeps the notes in a file, a background
 module that keeps a count on the rail and the status bar, two commands and a
-setting. It is plain HTML and JavaScript with nothing to build, and the
-service runs on the Node that Floti ships, so nothing needs installing. Put
+setting. It is plain HTML and JavaScript with nothing to build or install. Put
 the files in a folder, add the folder in **Settings > Plugins**, and it runs.
 
 ```
@@ -76,17 +74,14 @@ writes will do.
 
 ## Shared code
 
-Every page of a plugin is on the same origin, `floti-plugin://notes-board`, so
-the panel and the tabs share one `localStorage` and one IndexedDB. The
-background module is not a page and has neither. So Notes board keeps its
-notes in its [service](Plugin-Network-Secrets-and-Programs#services), which
-every surface reaches as `floti.fetch('service:/notes')`, and a
-`BroadcastChannel` tells the other surfaces when the notes change. Floti
-relays the plugin's channels through its host, between its pages and its
-background, on every computer that draws them.
+The background module has no `localStorage` or IndexedDB, so Notes board
+keeps its notes in its [service](Plugin-Network-Secrets-and-Programs#services),
+which every surface reaches as `floti.fetch('service:/notes')`. A
+`BroadcastChannel` tells the other surfaces when the notes change; Floti
+relays it between the plugin's pages and its background, on every computer
+that draws them.
 
-`service/main.mjs` keeps the notes in one JSON file outside the plugin folder
-(see [Data and storage](Plugin-Data-and-Storage) for why):
+`service/main.mjs` keeps the notes in one JSON file outside the plugin folder:
 
 ```js
 // The plugin's service. Floti starts it on the first service: request and
@@ -212,9 +207,8 @@ export function onNotesChanged(listener) {
 }
 ```
 
-A channel message is plain data: `null`, booleans, numbers, strings, bytes,
-arrays and plain objects. Anything else, such as a `Date` or a `Map`, throws a
-`DataCloneError` and nothing is sent.
+A channel message is plain data; see
+[messages between surfaces](Plugin-Data-and-Storage#messages-between-surfaces).
 
 `pages/style.css` is layout only. Colours, type and controls come from the
 stylesheet Floti injects (see [Styling and React](Plugin-Styling-and-React)):
@@ -234,11 +228,9 @@ stylesheet Floti injects (see [Styling and React](Plugin-Styling-and-React)):
 }
 ```
 
-The pages load their scripts as modules (`type="module"`), so they can import
-`notes.js`, and they use the global `floti` directly. In a classic script, do
-not write `const floti = window.floti` at the top level: Floti defines
-`window.floti` so it cannot be redeclared, and that line stops the file with a
-`SyntaxError`.
+The pages load their scripts as modules (`type="module"`) and use the global
+`floti` directly. In a classic script, a top-level `const floti = window.floti`
+is a `SyntaxError` that stops the file.
 
 ## Rail button and panel
 
@@ -384,13 +376,10 @@ manifest's title. Floti saves the title with the layout, so a restored tab
 shows it before its page has loaded. The strip shortens long titles; the full
 title is in the tab's tooltip.
 
-**A preview** is how a list opens what the user clicks without leaving a tab
-per item, the way a single click opens a file in Floti. A tab opened with
-`preview: true` is drawn in italic, and the next tab opened as a preview takes
-its place. It stays once the user double-clicks its tab, once it is opened
-again without `preview`, or once its page calls `floti.surface.keep()`. Call
-that when the user starts changing something, as Notes board does on the
-first keystroke.
+**A preview**, opened with `preview: true`, is drawn in italic and replaced by
+the next tab opened as a preview. It stays once the user double-clicks its
+tab, once it is opened again without `preview`, or once its page calls
+`floti.surface.keep()`, as Notes board's note does on the first keystroke.
 
 `pages/note.html`:
 
@@ -437,8 +426,7 @@ if (note === undefined) {
   floti.surface.setTitle(note.title)
 }
 
-// Saved a moment after typing stops rather than on every key: each save is a
-// request to the service, which may be on another computer.
+// Saved a moment after typing stops, not on every key.
 let unsaved = {}
 let timer = null
 function save(changes) {
@@ -466,7 +454,7 @@ How a tab behaves:
   build it from its parameters and the plugin's data, not from memory.
 - **Closed when its plugin goes.** Turning the plugin off, removing it, or a
   reload that finds it broken closes its tabs. So does a reload after which the
-  manifest no longer declares that tab. They do not come back by themselves.
+  manifest does not declare that tab. They do not come back by themselves.
 - **Reloaded with the plugin.** When the plugin reloads, open tabs stay where
   they are and their pages load again.
 - **Visible only in front.** A tab behind another in its pane is kept, hidden,
@@ -513,7 +501,7 @@ poll, to keep a badge or status item current, to answer commands, and to
 answer the [tools a session calls](Plugin-Tools-for-Sessions).
 
 It is an ES module, a `.js` or `.mjs` file, and `floti` is a global there as
-it is in a page. Settings calls it the plugin's background page.
+it is in a page.
 
 `background/main.js`:
 
@@ -548,15 +536,11 @@ onNotesChanged(() => void refresh())
 void refresh()
 ```
 
-### Where it runs, and why
+### Where it runs
 
-Floti's host, the part of Floti that runs your sessions, runs the module on
-the plugin's computer, in an isolate of its own on a thread of its own. It
-needs no window: it runs while no Floti window is open, and on a host on
-another computer, including one with no desktop. That is what lets its tools
-answer a session whatever the user has open.
-
-The isolate has `floti`, `BroadcastChannel`, the timers, `console` and the
+Floti's host runs the module on the plugin's computer, in an isolate of its
+own. It needs no window: it runs while no Floti window is open, and on a host
+with no desktop. The isolate has `floti`, `BroadcastChannel`, the timers, `console` and the
 web's data types (`URL`, `Headers`, `TextEncoder`, `AbortController` and the
 like), and nothing else:
 
@@ -571,11 +555,6 @@ like), and nothing else:
   stays inside the plugin folder. A bare name (`lodash`), `node:`, `npm:` or a
   URL is refused, so a background that uses packages is bundled into an ES
   module whose imports are relative.
-
-Its `BroadcastChannel` reaches the plugin's pages wherever they are drawn, and
-theirs reach it, which is how Notes board's background hears that the notes
-changed. A version 1 background is an HTML page in a hidden window instead;
-see [API versions](Plugin-API-Versions).
 
 ### What that means for you
 
@@ -592,20 +571,16 @@ see [API versions](Plugin-API-Versions).
 - **It cannot ask for a window.** `floti.open`, `floti.tabs.open`,
   `floti.secrets.request`, `floti.sessions.start` and `floti.sessions.list`
   reject with `unavailable`; it hears the sessions through the `sessions`
-  event instead. A command that should open a tab declares `tab`, which is why
-  Notes board's command without one deletes empty notes rather than opening a
-  new note. The full list is in the
-  [bridge reference](Plugin-Bridge-API#in-a-background-module).
+  event. A command that should open a tab declares `tab`. The full list is in
+  the [bridge reference](Plugin-Bridge-API#in-a-background-module).
 - **Let its top level finish quickly.** The module counts as starting until
   its top level has run, a top-level `await` included, and a tool call waits
   at most 15 seconds for it. Register tool handlers first, and start slow work
   without awaiting it there.
 - **A crash is final until Reload.** A module that throws as it starts, or
-  uses more than 128 MB, is stopped, and Floti does not restart it, because a
-  module that dies on start would otherwise restart forever. The plugin's
-  Settings page says *Its background page stopped* with the reason, and
-  **Reload** starts it again. Floti also removes the plugin's status item and
-  badge, rather than keep showing what stopped code last said.
+  uses more than 128 MB, is stopped and not restarted. The plugin's Settings
+  page says *Its background page stopped* with the reason, and **Reload**
+  starts it again. Floti also removes the plugin's status item and badge.
 
 An exception thrown later, in a listener, a timer or a promise nobody awaits,
 is not a crash: it is written to the plugin's log in Settings, and the module
@@ -647,10 +622,9 @@ await floti.badge.set(0) // 0 or null takes it away
 
 The count is a whole number, 0 or more; anything else fails with `invalid`.
 Past 99 it is drawn as `99+`. It is part of the button's accessible name
-("Notes board, 3"). It is a count, never an alert, and it is drawn only on
-the rail button, so a plugin without `rail` has nowhere to show one. Like the
-status item, it belongs to the plugin and is cleared on reload, turning off,
-and a background crash.
+("Notes board, 3"), and a plugin without `rail` has nowhere to show one. Like
+the status item, it belongs to the plugin and is cleared on reload, turning
+off, and a background crash.
 
 ## Commands
 
@@ -712,18 +686,14 @@ values; see [secrets](Plugin-Network-Secrets-and-Programs#secrets).
 
 ## Keyboard
 
-Keys pressed in a plugin page go to that page, because focus is in the
-page's own process. So that Floti's shortcuts still work from inside a plugin
-(Ctrl+Shift+P, Ctrl+P, Ctrl+Tab and the rest), the bridge passes a key on to
-Floti when:
+Keys pressed in a plugin page go to that page. The bridge passes a key on to
+Floti's shortcuts (Ctrl+Shift+P, Ctrl+P, Ctrl+Tab and the rest) when:
 
 - Ctrl, Alt or the Windows key (Cmd on macOS) is held, and the key is not just
   a modifier;
 - it is not one of the page's editing keys: Ctrl+A, C, V, X, Y and Z (Cmd on
   macOS) are never passed on, with or without Shift;
-- it is not an AltGr combination, which many keyboards use to type characters
-  such as `@`, `{` and `\`, or on macOS a character typed with Option, such as
-  Option+E for an accent;
+- it is not an AltGr combination, or on macOS a character typed with Option;
 - and none of the page's own handlers called `preventDefault()`. The bridge
   waits until they have all run.
 
