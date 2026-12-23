@@ -769,6 +769,7 @@ document.addEventListener('keydown', (event) => {
 
 - Every field used here: [Manifest reference](Plugin-Manifest-Reference)
 - Every call and event: [Bridge API](Plugin-Bridge-API)
+- Showing a panel or a tab in the phone app: [Plugins on a phone](Plugins-on-a-Phone)
 - Where a plugin keeps its data: [Data and storage](Plugin-Data-and-Storage)
 - Tools for Claude Code sessions, added to the same plugin:
   [Tools for sessions](Plugin-Tools-for-Sessions)

@@ -19,6 +19,7 @@
 - [Quick start](Plugin-Quick-Start)
 - [Manifest reference](Plugin-Manifest-Reference)
 - [Surfaces](Plugin-Surfaces)
+- [On a phone](Plugins-on-a-Phone)
 - [Bridge API](Plugin-Bridge-API)
 - [Network, secrets and programs](Plugin-Network-Secrets-and-Programs)
 - [Data and storage](Plugin-Data-and-Storage)

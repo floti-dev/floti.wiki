@@ -252,6 +252,7 @@ Without `rail`, the plugin has no rail button and no panel on screen.
 | `title` | Required. 1-60 characters. Drawn in the panel's header. |
 | `entry` | Required. An `.html` page. |
 | `actions` | Optional. At most 5 icon buttons in the header. |
+| `mobile` | Optional. `true` when the page works on a phone. Default `false`. See [Plugins on a phone](Plugins-on-a-Phone). |
 
 Each action:
 
@@ -277,6 +278,7 @@ point `rail` at it.
 | key | A name. `floti.tabs.open('run', ...)` and a command's `tab` refer to it. |
 | `title` | Required. 1-60 characters. The tab's title until the page or `tabs.open` sets one. |
 | `entry` | Required. An `.html` page. |
+| `mobile` | Optional. `true` when the page works on a phone. Default `false`. See [Plugins on a phone](Plugins-on-a-Phone). |
 
 ## pageStrip
 

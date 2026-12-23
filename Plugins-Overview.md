@@ -30,6 +30,9 @@ every request against that list.
 | Seeing sessions | The plugin sees the sessions Floti started: name, folder, and whether each is working | `sessions: ["list"]` |
 | Links | A click in the plugin opens an `https` page in Floti's Browser tab | nothing; `floti.open` from a click |
 
+A panel or a tab can also show in Floti's phone app: see
+[Plugins on a phone](Plugins-on-a-Phone).
+
 Every surface is optional. [Plugin surfaces](Plugin-Surfaces) covers each one
 with a complete example, [Tools for sessions](Plugin-Tools-for-Sessions)
 covers the tools, and [Plugin sessions](Plugin-Sessions) covers starting and
